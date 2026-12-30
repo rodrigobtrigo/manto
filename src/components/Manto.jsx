@@ -2,7 +2,7 @@
 
 import { CLUBES, searchClubes, findClube, norm } from "@/data/clubes";
 import { useState, useEffect, useMemo, useRef, useId } from "react";
-import { Plus, X, Check, Search, Shirt, Sparkles, Camera, Loader2, TrendingUp, Star, Heart, ChevronDown, ChevronUp, Trash2, ArrowUpDown, Layers, Trophy, Target, UserCheck, ExternalLink, ArrowLeft, Pencil } from "lucide-react";
+import { Plus, X, Check, Search, Shirt, Sparkles, Camera, Loader2, TrendingUp, Star, Heart, ChevronDown, ChevronUp, Trash2, ArrowUpDown, Layers, Trophy, Target, UserCheck, ExternalLink, ArrowLeft, SlidersHorizontal, Pencil } from "lucide-react";
 
 // ---------- design tokens ----------
 const COLORS = {
@@ -1366,6 +1366,7 @@ export default function Manto() {
   const [groupByClub, setGroupByClub] = useState(false);
   const [sponsorFilter, setSponsorFilter] = useState("");
   const [makerFilter, setMakerFilter] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
   const [formModal, setFormModal] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [competicaoModal, setCompeticaoModal] = useState(null);
@@ -1410,6 +1411,8 @@ export default function Manto() {
 
   const sponsorOptions = useMemo(() => [...new Set(viewItems.flatMap((i) => i.patrocinadores || []))].sort((a, b) => a.localeCompare(b)), [viewItems]);
   const makerOptions = useMemo(() => [...new Set(viewItems.map((i) => i.fornecedora).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [viewItems]);
+
+  const activeFilters = (sortBy !== "recent" ? 1 : 0) + (groupByClub ? 1 : 0) + (sponsorFilter ? 1 : 0) + (makerFilter ? 1 : 0);
 
   const grouped = useMemo(() => {
     if (!groupByClub) return null;
@@ -1463,31 +1466,48 @@ export default function Manto() {
           ))}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 3, padding: "8px 10px" }}>
-          <Search size={15} color={COLORS.brass} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar clube, temporada, patrocinador..." style={{ border: "none", outline: "none", background: "none", fontFamily: "Archivo Variable", fontSize: 13, flex: 1, color: COLORS.ink }} />
-        </div>
-
-        <div style={{ display: "flex", gap: 8, marginTop: 10, alignItems: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 5, flex: 1 }}>
-            <ArrowUpDown size={13} color={COLORS.brass} />
-            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ ...inputStyle, padding: "6px 8px", fontSize: 12 }}>{SORT_OPTIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
+        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 3, padding: "8px 10px" }}>
+            <Search size={15} color={COLORS.brass} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar clube, ano, patrocinador..." style={{ border: "none", outline: "none", background: "none", fontFamily: "Archivo Variable", fontSize: 13, flex: 1, minWidth: 0, color: COLORS.ink }} />
           </div>
-          <button type="button" onClick={() => setGroupByClub((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 5, padding: "7px 10px", borderRadius: 3, border: `1px solid ${groupByClub ? COLORS.walnut : COLORS.line}`, background: groupByClub ? COLORS.walnut : "transparent", color: groupByClub ? COLORS.canvas : COLORS.ink, fontFamily: "Archivo Variable", fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}>
-            <Layers size={12} /> por clube
+          <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, padding: "0 12px", borderRadius: 3, border: `1px solid ${showFilters || activeFilters > 0 ? COLORS.walnut : COLORS.line}`, background: showFilters ? COLORS.walnut : COLORS.card, color: showFilters ? COLORS.canvas : COLORS.ink, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}>
+            <SlidersHorizontal size={14} /> Filtros
+            {activeFilters > 0 && <span style={{ minWidth: 17, height: 17, borderRadius: 9, background: showFilters ? COLORS.canvas : COLORS.walnut, color: showFilters ? COLORS.walnut : COLORS.canvas, fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{activeFilters}</span>}
           </button>
         </div>
 
-        {(sponsorOptions.length > 0 || makerOptions.length > 0) && (
-          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <select value={sponsorFilter} onChange={(e) => setSponsorFilter(e.target.value)} style={{ ...inputStyle, flex: 1, padding: "8px 8px", fontSize: 13, color: sponsorFilter ? COLORS.walnut : COLORS.ink }}>
-              <option value="">Todos os patrocinadores</option>
-              {sponsorOptions.map((x) => <option key={x} value={x}>{x}</option>)}
-            </select>
-            <select value={makerFilter} onChange={(e) => setMakerFilter(e.target.value)} style={{ ...inputStyle, flex: 1, padding: "8px 8px", fontSize: 13, color: makerFilter ? COLORS.walnut : COLORS.ink }}>
-              <option value="">Todo material esportivo</option>
-              {makerOptions.map((x) => <option key={x} value={x}>{x}</option>)}
-            </select>
+        {showFilters && (
+          <div style={{ marginTop: 10, padding: 12, background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 3, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <ArrowUpDown size={13} color={COLORS.brass} />
+              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ ...inputStyle, flex: 1, padding: "8px 8px", fontSize: 13 }}>{SORT_OPTIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
+              <button type="button" onClick={() => setGroupByClub((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 5, padding: "8px 10px", borderRadius: 3, border: `1px solid ${groupByClub ? COLORS.walnut : COLORS.line}`, background: groupByClub ? COLORS.walnut : "transparent", color: groupByClub ? COLORS.canvas : COLORS.ink, fontFamily: "Archivo Variable", fontSize: 12.5, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <Layers size={12} /> por clube
+              </button>
+            </div>
+            {(sponsorOptions.length > 0 || makerOptions.length > 0) && (
+              <div style={{ display: "flex", gap: 8 }}>
+                <select value={sponsorFilter} onChange={(e) => setSponsorFilter(e.target.value)} aria-label="Patrocinador" style={{ ...inputStyle, flex: 1, minWidth: 0, padding: "8px 8px", fontSize: 13, color: sponsorFilter ? COLORS.walnut : COLORS.ink }}>
+                  <option value="">Patrocinador</option>
+                  {sponsorOptions.map((x) => <option key={x} value={x}>{x}</option>)}
+                </select>
+                <select value={makerFilter} onChange={(e) => setMakerFilter(e.target.value)} aria-label="Material esportivo" style={{ ...inputStyle, flex: 1, minWidth: 0, padding: "8px 8px", fontSize: 13, color: makerFilter ? COLORS.walnut : COLORS.ink }}>
+                  <option value="">Material esportivo</option>
+                  {makerOptions.map((x) => <option key={x} value={x}>{x}</option>)}
+                </select>
+              </div>
+            )}
+          </div>
+        )}
+
+        {(sponsorFilter || makerFilter) && (
+          <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
+            {[{ v: sponsorFilter, l: "Patrocínio", clear: () => setSponsorFilter("") }, { v: makerFilter, l: "Material", clear: () => setMakerFilter("") }].filter((c) => c.v).map((c) => (
+              <button type="button" key={c.l} onClick={c.clear} aria-label={`Remover filtro ${c.l}`} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 3, border: `1px solid ${COLORS.walnut}`, background: "transparent", color: COLORS.walnut, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}>
+                {c.l}: {c.v} <X size={13} />
+              </button>
+            ))}
           </div>
         )}
       </div>
