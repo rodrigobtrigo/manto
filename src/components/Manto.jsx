@@ -629,7 +629,8 @@ function DesempenhoPreview({ competicoes, artilheiros, onOpenCompeticao, onOpenA
 
 // ---------- item card (figurinha) ----------
 function ItemCard({ item, num, onClick }) {
-  const ink = contrastColor(item.primary);
+  const hasPhoto = Boolean(item.photoFront);
+  const ink = hasPhoto ? "#0D1410" : contrastColor(item.primary);
   const tipo = TIPOS.find((t) => t.id === item.tipo)?.label;
   const big = item.season || "";
   const p = item.personalizacao;
@@ -638,14 +639,15 @@ function ItemCard({ item, num, onClick }) {
   const bestChamp = /campe/i.test(best?.colocacao || "");
   return (
     <button type="button" onClick={onClick} style={{ display: "block", textAlign: "left", padding: 0, border: "none", borderRadius: 10, overflow: "hidden", background: COLORS.card, cursor: "pointer", position: "relative", boxShadow: "0 0 0 1px rgba(255,255,255,0.06)" }}>
-      <div style={{ position: "relative", background: item.primary, height: 178, overflow: "hidden" }}>
-        <div aria-hidden style={{ position: "absolute", right: -6, top: -14, fontFamily: "Archivo Variable", fontStretch: "62%", fontWeight: 900, fontSize: big.length > 5 ? 74 : 104, lineHeight: 1, color: ink, opacity: 0.13, whiteSpace: "nowrap" }}>{big.length > 5 ? big.slice(0, 4) : big}</div>
+      <div style={{ position: "relative", background: hasPhoto ? "#FFFFFF" : item.primary, height: 178, overflow: "hidden" }}>
+        <div aria-hidden style={{ position: "absolute", right: -6, top: -14, fontFamily: "Archivo Variable", fontStretch: "62%", fontWeight: 900, fontSize: big.length > 5 ? 74 : 104, lineHeight: 1, color: ink, opacity: hasPhoto ? 0.07 : 0.13, whiteSpace: "nowrap" }}>{big.length > 5 ? big.slice(0, 4) : big}</div>
         <div style={{ position: "absolute", left: 10, top: 9, fontFamily: "Archivo Variable", fontStretch: "75%", fontWeight: 800, fontSize: 13, color: ink, opacity: 0.8 }}>{String(num).padStart(3, "0")}</div>
         {item.status === "interesse" && (
           <div style={{ position: "absolute", right: 9, top: 9, background: COLORS.canvas, borderRadius: "50%", width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center" }}><Heart size={12} color={COLORS.thread} fill={COLORS.thread} /></div>
         )}
-        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", paddingTop: 10, filter: "drop-shadow(0 8px 10px rgba(0,0,0,0.35))" }}>
-          {item.photoFront ? <img src={item.photoFront} alt={item.name} style={{ maxWidth: "78%", maxHeight: "82%", objectFit: "contain" }} /> : <JerseyArt primary={item.primary} secondary={item.colors?.[1]} padrao={item.padrao} size={116} />}
+        {!hasPhoto && <div style={{ position: "absolute", left: 10, bottom: 10, display: "flex", alignItems: "center", gap: 5, padding: "4px 10px", borderRadius: 14, background: COLORS.canvas, color: COLORS.ink, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 12 }}><Camera size={12} color={COLORS.walnut} /> sem foto</div>}
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", paddingTop: hasPhoto ? 0 : 10, filter: hasPhoto ? "none" : "drop-shadow(0 8px 10px rgba(0,0,0,0.35))" }}>
+          {hasPhoto ? <img src={item.photoFront} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "contain", padding: "26px 10px 8px" }} /> : <div style={{ opacity: 0.55 }}><JerseyArt primary={item.primary} secondary={item.colors?.[1]} padrao={item.padrao} size={104} /></div>}
         </div>
       </div>
       <div style={{ padding: "10px 12px 12px", background: COLORS.card }}>
@@ -681,7 +683,8 @@ function FactRow({ label, children }) {
 function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onOpenArtilheiros }) {
   const [side, setSide] = useState("frente");
   const [tab, setTab] = useState("resumo");
-  const ink = contrastColor(item.primary);
+  const hasPhoto = Boolean(item.photoFront);
+  const ink = hasPhoto ? "#0D1410" : contrastColor(item.primary);
   const p = item.personalizacao;
   const tipo = TIPOS.find((t) => t.id === item.tipo)?.label;
   const aut = AUTENTICIDADES.find((a) => a.id === item.autenticidade)?.label;
@@ -690,15 +693,18 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onO
   const season = item.season || "";
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 40, background: COLORS.canvas, overflowY: "auto" }}>
-      <div style={{ position: "relative", background: item.primary, minHeight: 420, overflow: "hidden" }}>
-        <div aria-hidden style={{ position: "absolute", left: -10, bottom: -34, fontFamily: "Archivo Variable", fontStretch: "62%", fontWeight: 900, fontSize: season.length > 5 ? 150 : 230, lineHeight: 0.85, color: ink, opacity: 0.12, whiteSpace: "nowrap" }}>{season.length > 5 ? season.slice(0, 4) : season}</div>
+      <div style={{ position: "relative", background: hasPhoto ? "#FFFFFF" : item.primary, minHeight: 420, overflow: "hidden" }}>
+        <div aria-hidden style={{ position: "absolute", left: -10, bottom: -34, fontFamily: "Archivo Variable", fontStretch: "62%", fontWeight: 900, fontSize: season.length > 5 ? 150 : 230, lineHeight: 0.85, color: ink, opacity: hasPhoto ? 0.06 : 0.12, whiteSpace: "nowrap" }}>{season.length > 5 ? season.slice(0, 4) : season}</div>
         <div style={{ position: "relative", display: "flex", justifyContent: "space-between", padding: "18px 16px" }}>
           <button type="button" onClick={onClose} aria-label="Voltar" style={{ width: 42, height: 42, borderRadius: "50%", border: "none", background: COLORS.canvas, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><ArrowLeft size={20} color={COLORS.ink} /></button>
           <button type="button" onClick={onEdit} style={{ height: 42, padding: "0 16px", borderRadius: 21, border: "none", background: COLORS.canvas, display: "flex", alignItems: "center", gap: 7, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 14, color: COLORS.ink, cursor: "pointer" }}><Pencil size={15} /> Editar</button>
         </div>
-        <div style={{ position: "relative", display: "flex", justifyContent: "center", padding: "6px 0 46px", filter: "drop-shadow(0 14px 16px rgba(0,0,0,0.38))" }}>
-          {photo ? <img src={photo} alt={item.name} style={{ maxWidth: "74%", maxHeight: 290, objectFit: "contain" }} /> : <JerseyArt primary={item.primary} secondary={item.colors?.[1]} padrao={item.padrao} size={250} back={side === "costas"} numero={p?.numero} />}
+        <div style={{ position: "relative", display: "flex", justifyContent: "center", padding: "6px 0 46px", filter: hasPhoto ? "none" : "drop-shadow(0 14px 16px rgba(0,0,0,0.38))" }}>
+          {photo ? <img src={photo} alt={item.name} style={{ maxWidth: "88%", maxHeight: 320, objectFit: "contain" }} /> : <JerseyArt primary={item.primary} secondary={item.colors?.[1]} padrao={item.padrao} size={250} back={side === "costas"} numero={p?.numero} />}
         </div>
+        {!hasPhoto && (
+          <button type="button" onClick={onEdit} style={{ position: "absolute", left: 16, bottom: 14, display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 20, border: "none", background: COLORS.canvas, color: COLORS.ink, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13, cursor: "pointer" }}><Camera size={14} color={COLORS.walnut} /> Adicionar foto</button>
+        )}
         {hasBack && (
           <div style={{ position: "absolute", left: "50%", bottom: 14, transform: "translateX(-50%)", display: "flex", background: COLORS.canvas, borderRadius: 20, padding: 3 }}>
             {["frente", "costas"].map((sd) => (
