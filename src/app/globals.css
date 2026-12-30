@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #EAE3D3;
+  --card: #FAF8F2;
+  --ink: #231F1B;
+  --walnut: #5B3A29;
+  --brass: #B0854A;
+  --thread: #A63A32;
+  --pitch: #1F5C3F;
+  --line: #D8CDB4;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-walnut: var(--walnut);
+  --color-brass: var(--brass);
+  --color-thread: var(--thread);
+  --color-pitch: var(--pitch);
+  --color-line: var(--line);
+  --font-serif: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Inter Variable", system-ui, sans-serif;
+}
