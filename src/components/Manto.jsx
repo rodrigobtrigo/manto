@@ -587,6 +587,10 @@ function ItemCard({ item, num, onClick }) {
   const ink = contrastColor(item.primary);
   const tipo = TIPOS.find((t) => t.id === item.tipo)?.label;
   const big = item.season || "";
+  const artilheiros = item.artilheiros;
+  const p = item.personalizacao;
+  const best = item.competicoes?.find((c) => /campe/i.test(c.colocacao || "")) || item.competicoes?.[0];
+  const bestChamp = /campe/i.test(best?.colocacao || "");
   return (
     <button type="button" onClick={onClick} style={{ display: "block", textAlign: "left", padding: 0, border: "none", borderRadius: 10, overflow: "hidden", background: COLORS.card, cursor: "pointer", position: "relative", boxShadow: "0 0 0 1px rgba(255,255,255,0.06)" }}>
       <div style={{ position: "relative", background: item.primary, height: 178, overflow: "hidden" }}>
@@ -601,10 +605,16 @@ function ItemCard({ item, num, onClick }) {
       </div>
       <div style={{ padding: "10px 12px 12px", background: COLORS.card }}>
         <div style={{ fontFamily: "Archivo Variable", fontStretch: "72%", fontWeight: 800, fontSize: 21, lineHeight: 1.02, color: COLORS.ink }}>{item.club || item.name}</div>
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 5, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass }}>
-          <span>{item.season}{tipo ? ` ${tipo.toLowerCase()}` : ""}</span>
-          {item.valorPago && <span style={{ color: COLORS.brassLight }}>R$ {item.valorPago}</span>}
-        </div>
+        <div style={{ marginTop: 5, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brassLight }}>{item.season}{tipo ? ` ${tipo.toLowerCase()}` : ""}</div>
+        <div style={{ marginTop: 1, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[item.fornecedora, item.country].filter(Boolean).join(" · ")}</div>
+        {(best || artilheiros?.length > 0 || item.valorPago || item.valueEstimate || item.autografada || item.usadaEmJogo) && (
+          <div style={{ marginTop: 9, paddingTop: 9, borderTop: `1px solid ${COLORS.line}`, display: "flex", flexDirection: "column", gap: 5, fontFamily: "Archivo Variable", fontSize: 12.5 }}>
+            {best && <div style={{ display: "flex", alignItems: "center", gap: 5, color: bestChamp ? COLORS.walnut : COLORS.brassLight, fontWeight: bestChamp ? 700 : 500 }}><Trophy size={12} style={{ flexShrink: 0 }} /><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{best.colocacao}</span></div>}
+            {artilheiros?.length > 0 && <div style={{ display: "flex", alignItems: "center", gap: 5, color: COLORS.brassLight }}><Target size={12} color={COLORS.thread} style={{ flexShrink: 0 }} /><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{artilheiros[0].jogador}{artilheiros[0].gols ? ` (${artilheiros[0].gols})` : ""}</span></div>}
+            {(item.valorPago || item.valueEstimate) && <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>{item.valorPago && <span style={{ color: COLORS.ink, fontWeight: 700 }}>R$ {item.valorPago}</span>}{item.valueEstimate && <span style={{ color: COLORS.pitch, fontSize: 12 }}>vale {item.valueEstimate.replace(/R\$\s?/g, "")}</span>}</div>}
+            {(item.autografada || item.usadaEmJogo) && <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{item.autografada && <span style={{ padding: "1px 8px", borderRadius: 10, background: COLORS.walnut, color: "#0D1410", fontWeight: 700, fontSize: 11.5 }}>autografada</span>}{item.usadaEmJogo && <span style={{ padding: "1px 8px", borderRadius: 10, background: COLORS.walnut, color: "#0D1410", fontWeight: 700, fontSize: 11.5 }}>usada em jogo</span>}</div>}
+          </div>
+        )}
       </div>
     </button>
   );
@@ -625,6 +635,7 @@ function FactRow({ label, children }) {
 
 function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onOpenArtilheiros }) {
   const [side, setSide] = useState("frente");
+  const [tab, setTab] = useState("resumo");
   const ink = contrastColor(item.primary);
   const p = item.personalizacao;
   const tipo = TIPOS.find((t) => t.id === item.tipo)?.label;
@@ -657,11 +668,17 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onO
         <h1 style={{ fontFamily: "Archivo Variable", fontStretch: "66%", fontWeight: 900, fontSize: 54, lineHeight: 0.92, color: COLORS.ink, margin: "6px 0 8px" }}>{item.club || item.name}</h1>
         <div style={{ fontFamily: "Archivo Variable", fontSize: 17, color: COLORS.brassLight }}>{item.season}{tipo ? `, camisa ${tipo.toLowerCase()}` : ""}</div>
 
+        <div style={{ display: "flex", gap: 22, marginTop: 24, borderBottom: `1px solid ${COLORS.line}` }}>
+          {[{ id: "resumo", label: "Resumo" }, { id: "temporada", label: "Temporada" }, { id: "colecao", label: item.status === "possui" ? "Coleção" : "Interesse" }].map((t) => (
+            <button type="button" key={t.id} onClick={() => setTab(t.id)} style={{ padding: "0 0 12px", marginBottom: -1, background: "none", border: "none", borderBottom: `3px solid ${tab === t.id ? COLORS.walnut : "transparent"}`, color: tab === t.id ? COLORS.ink : COLORS.brass, fontFamily: "Archivo Variable", fontWeight: 700, fontSize: 16, cursor: "pointer" }}>{t.label}</button>
+          ))}
+        </div>
+        {tab === "resumo" && (<>
         {item.curiosidade && (
           <p style={{ fontFamily: "Archivo Variable", fontSize: 18, lineHeight: 1.5, color: COLORS.ink, margin: "26px 0 0", paddingLeft: 14, borderLeft: `4px solid ${COLORS.walnut}`, maxWidth: "60ch" }}>{item.curiosidade}</p>
         )}
 
-        <div style={{ marginTop: 34 }}>
+        <div style={{ marginTop: 26 }}>
           <SectionTitle>A camisa</SectionTitle>
           <div style={{ borderTop: `1px solid ${COLORS.line}` }}>
             {item.fornecedora && <FactRow label="Fabricante">{item.fornecedora}</FactRow>}
@@ -674,7 +691,9 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onO
           </div>
         </div>
 
-        <div style={{ marginTop: 34 }}>
+        </>)}
+        {tab === "colecao" && (<>
+        <div style={{ marginTop: 22 }}>
           <SectionTitle>{item.status === "possui" ? "Na minha coleção" : "Na lista de interesse"}</SectionTitle>
           <div style={{ borderTop: `1px solid ${COLORS.line}` }}>
             {item.valorPago && <FactRow label="Paguei"><span style={{ fontFamily: "Archivo Variable", fontStretch: "75%", fontWeight: 800, fontSize: 22 }}>R$ {item.valorPago}</span></FactRow>}
@@ -685,8 +704,10 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onO
           <button type="button" onClick={onQuick} style={{ marginTop: 14, width: "100%", padding: "13px 0", borderRadius: 8, border: `1.5px solid ${COLORS.walnut}`, background: "transparent", color: COLORS.walnut, fontFamily: "Archivo Variable", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>{item.status === "possui" ? "Avaliar estado e valor" : "Comprei essa camisa"}</button>
         </div>
 
+        </>)}
+        {tab === "temporada" && (<>
         {(item.competicoes?.length > 0 || item.artilheiros?.length > 0) && (
-          <div style={{ marginTop: 34 }}>
+          <div style={{ marginTop: 22 }}>
             <SectionTitle>A temporada</SectionTitle>
             <div style={{ borderTop: `1px solid ${COLORS.line}` }}>
               {item.competicoes?.map((comp, i) => {
@@ -708,6 +729,8 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onO
             <div style={{ marginTop: 10, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass }}>Dados gerados por IA a partir de busca na web. Podem conter imprecisões.</div>
           </div>
         )}
+        {!(item.competicoes?.length > 0 || item.artilheiros?.length > 0) && <div style={{ marginTop: 24, fontFamily: "Archivo Variable", fontSize: 15, color: COLORS.brass, lineHeight: 1.5 }}>Ainda sem dados da temporada. Toque em Editar e use o botão de busca para a IA preencher campanha e artilheiros.</div>}
+        </>)}
       </div>
     </div>
   );
@@ -1231,14 +1254,14 @@ export default function Manto() {
             {grouped.map(([club, clubItems]) => (
               <div key={club}>
                 <div style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontWeight: 600, fontSize: 15, color: COLORS.walnut, marginBottom: 10 }}>{club} <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, fontWeight: 400 }}>· {clubItems.length}</span></div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12, alignItems: "start" }}>
                   {clubItems.map((item, idx) => <ItemCard key={item.id} item={item} num={items.findIndex((x) => x.id === item.id) + 1} onClick={() => setDetailId(item.id)} />)}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12, alignItems: "start" }}>
             {filteredSorted.map((item, idx) => <ItemCard key={item.id} item={item} num={items.findIndex((x) => x.id === item.id) + 1} onClick={() => setDetailId(item.id)} />)}
           </div>
         )}
