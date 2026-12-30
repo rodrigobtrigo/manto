@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
-import { Plus, X, Check, Search, Shirt, Sparkles, Camera, Loader2, TrendingUp, Star, Heart, ChevronDown, ChevronUp, Trash2, ArrowUpDown, Layers, Trophy, Target, UserCheck, ExternalLink } from "lucide-react";
+import { useState, useEffect, useMemo, useRef, useId } from "react";
+import { Plus, X, Check, Search, Shirt, Sparkles, Camera, Loader2, TrendingUp, Star, Heart, ChevronDown, ChevronUp, Trash2, ArrowUpDown, Layers, Trophy, Target, UserCheck, ExternalLink, ArrowLeft, Pencil } from "lucide-react";
 
 // ---------- design tokens ----------
 const COLORS = {
@@ -66,10 +66,59 @@ function deriveCompStatus(colocacao) {
 
 // ---------- seed data ----------
 const SEED_ITEMS = [
-  { id: "i1", name: "Monterrey · Titular", club: "CF Monterrey", season: "2023", country: "México", tipo: "titular", autenticidade: "torcedor", fornecedora: "Puma", primary: "#1E3A8A", colors: ["#1E3A8A", "#FAF8F2", "#231F1B"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
+  { id: "i1", name: "Monterrey · Titular", club: "CF Monterrey", season: "2023", country: "México", tipo: "titular", autenticidade: "torcedor", fornecedora: "Puma", padrao: "listras", primary: "#1E3A8A", colors: ["#1E3A8A", "#FAF8F2", "#231F1B"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
   { id: "i2", name: "Seleção Brasileira · Titular", club: "Seleção Brasileira", season: "2022", country: "Brasil", tipo: "titular", autenticidade: "torcedor", fornecedora: "Nike", primary: "#F2C230", colors: ["#F2C230", COLORS.pitch, "#1E3A8A"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
   { id: "i3", name: "Independiente · Titular", club: "Independiente", season: "2021", country: "Argentina", tipo: "titular", autenticidade: "torcedor", fornecedora: "Kappa", primary: "#C8102E", colors: ["#C8102E", "#FAF8F2"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
 ];
+
+const PADROES = [
+  { id: "lisa", label: "Lisa" },
+  { id: "listras", label: "Listras" },
+  { id: "faixa", label: "Faixa horizontal" },
+  { id: "central", label: "Faixa vertical" },
+  { id: "metades", label: "Metades" },
+];
+
+// ---------- camisa desenhada (usada enquanto não há foto) ----------
+const SHIRT_PATH = "M38,8 L20,15 L2,43 L21,56 L30,45 L30,122 L90,122 L90,45 L99,56 L118,43 L100,15 L82,8 Q60,28 38,8 Z";
+function JerseyArt({ primary = "#FAF8F2", secondary, padrao = "lisa", size = 120, back = false, numero = "" }) {
+  const ink = contrastColor(primary);
+  const sec = secondary && secondary.toLowerCase() !== primary.toLowerCase() ? secondary : ink;
+  const id = `c${useId().replace(/:/g, "")}`;
+  const stripes = [];
+  if (padrao === "listras") for (let x = 30; x < 90; x += 20) stripes.push(<rect key={x} x={x + 10} y="0" width="10" height="130" fill={sec} />);
+  return (
+    <svg width={size} height={size * 1.08} viewBox="0 0 120 130" style={{ display: "block", overflow: "visible" }} aria-hidden>
+      <defs>
+        <clipPath id={id}><path d={SHIRT_PATH} /></clipPath>
+        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.18" /><stop offset="0.5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.22" /></linearGradient>
+      </defs>
+      <path d={SHIRT_PATH} fill={primary} />
+      <g clipPath={`url(#${id})`}>
+        {stripes}
+        {padrao === "faixa" && <rect x="0" y="62" width="120" height="20" fill={sec} />}
+        {padrao === "central" && <rect x="47" y="0" width="26" height="130" fill={sec} />}
+        {padrao === "metades" && <rect x="60" y="0" width="60" height="130" fill={sec} />}
+        {/* mangas e gola */}
+        <path d="M2,43 L21,56 L26,50 L8,38 Z" fill={sec} opacity="0.9" />
+        <path d="M118,43 L99,56 L94,50 L112,38 Z" fill={sec} opacity="0.9" />
+        <rect x="0" y="0" width="120" height="130" fill={`url(#${id}g)`} />
+        <path d="M30,45 L30,122 M90,45 L90,122" stroke="#000" strokeOpacity="0.12" strokeWidth="1.2" />
+      </g>
+      <path d="M38,8 Q60,28 82,8" fill="none" stroke={sec} strokeWidth="5" strokeLinecap="round" />
+      <path d={SHIRT_PATH} fill="none" stroke="#000" strokeOpacity="0.35" strokeWidth="1.5" strokeLinejoin="round" />
+      {back ? (
+        <text x="60" y="84" textAnchor="middle" fontFamily="Archivo Variable" fontStretch="62%" fontWeight="800" fontSize="46" fill={ink} stroke={sec} strokeWidth="0.6">{numero || "10"}</text>
+      ) : (
+        <>
+          <circle cx="45" cy="42" r="7" fill="none" stroke={ink} strokeWidth="2" opacity="0.9" />
+          <circle cx="45" cy="42" r="2.6" fill={ink} opacity="0.9" />
+          <rect x="68" y="38" width="11" height="3.4" rx="1.7" fill={ink} opacity="0.9" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 // ---------- fallback icon ----------
 function JerseyIcon({ primary = "#FAF8F2", size = 56 }) {
@@ -90,7 +139,7 @@ function Thumb({ item, size = 56 }) {
       </div>
     );
   }
-  return <JerseyIcon primary={item.primary} size={size} />;
+  return <JerseyArt primary={item.primary} secondary={item.colors?.[1]} padrao={item.padrao} size={size} />;
 }
 
 function StarRating({ value = 0, onChange, size = 16, readOnly = false }) {
@@ -390,7 +439,7 @@ function contrastColor(hex) {
   if (!/^#[0-9A-Fa-f]{6}$/.test(hex || "")) return COLORS.ink;
   const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.6 ? COLORS.ink : COLORS.canvas;
+  return luminance > 0.6 ? "#0D1410" : "#F4F1E8";
 }
 
 // wide back-view tee silhouette, shared by the fallback thumb and player avatar
@@ -533,99 +582,131 @@ function DesempenhoPreview({ competicoes, artilheiros, onOpenCompeticao, onOpenA
   );
 }
 
-// ---------- item card ----------
-function ItemCard({ item, index, onClick, onOpenCompeticao, onOpenArtilheiros, onQuickAction }) {
-  const [showCuriosidade, setShowCuriosidade] = useState(false);
-  const code = `${CODE_PREFIX[item.tipo]}-${String(index + 1).padStart(3, "0")}`;
-  const artilheiros = item.artilheiros;
-  const p = item.personalizacao;
-
+// ---------- item card (figurinha) ----------
+function ItemCard({ item, num, onClick }) {
+  const ink = contrastColor(item.primary);
+  const tipo = TIPOS.find((t) => t.id === item.tipo)?.label;
+  const big = item.season || "";
   return (
-    <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 6, padding: "12px 12px 14px", position: "relative" }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", minHeight: 40 }}>
-        <div style={{ fontFamily: "Archivo Variable", fontStretch: "62%", fontWeight: 800, fontSize: item.season && item.season.length > 5 ? 34 : 46, lineHeight: 0.9, color: COLORS.ink, letterSpacing: "-0.01em" }}>{item.season || "—"}</div>
+    <button type="button" onClick={onClick} style={{ display: "block", textAlign: "left", padding: 0, border: "none", borderRadius: 10, overflow: "hidden", background: COLORS.card, cursor: "pointer", position: "relative", boxShadow: "0 0 0 1px rgba(255,255,255,0.06)" }}>
+      <div style={{ position: "relative", background: item.primary, height: 178, overflow: "hidden" }}>
+        <div aria-hidden style={{ position: "absolute", right: -6, top: -14, fontFamily: "Archivo Variable", fontStretch: "62%", fontWeight: 900, fontSize: big.length > 5 ? 74 : 104, lineHeight: 1, color: ink, opacity: 0.13, whiteSpace: "nowrap" }}>{big.length > 5 ? big.slice(0, 4) : big}</div>
+        <div style={{ position: "absolute", left: 10, top: 9, fontFamily: "Archivo Variable", fontStretch: "75%", fontWeight: 800, fontSize: 13, color: ink, opacity: 0.8 }}>{String(num).padStart(3, "0")}</div>
         {item.status === "interesse" && (
-          <div style={{ background: COLORS.thread, borderRadius: "50%", width: 22, height: 22, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <Heart size={12} color={COLORS.canvas} fill={COLORS.canvas} />
+          <div style={{ position: "absolute", right: 9, top: 9, background: COLORS.canvas, borderRadius: "50%", width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center" }}><Heart size={12} color={COLORS.thread} fill={COLORS.thread} /></div>
+        )}
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", paddingTop: 10, filter: "drop-shadow(0 8px 10px rgba(0,0,0,0.35))" }}>
+          {item.photoFront ? <img src={item.photoFront} alt={item.name} style={{ maxWidth: "78%", maxHeight: "82%", objectFit: "contain" }} /> : <JerseyArt primary={item.primary} secondary={item.colors?.[1]} padrao={item.padrao} size={116} />}
+        </div>
+      </div>
+      <div style={{ padding: "10px 12px 12px", background: COLORS.card }}>
+        <div style={{ fontFamily: "Archivo Variable", fontStretch: "72%", fontWeight: 800, fontSize: 21, lineHeight: 1.02, color: COLORS.ink }}>{item.club || item.name}</div>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 5, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass }}>
+          <span>{item.season}{tipo ? ` ${tipo.toLowerCase()}` : ""}</span>
+          {item.valorPago && <span style={{ color: COLORS.brassLight }}>R$ {item.valorPago}</span>}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+// ---------- página da camisa ----------
+function SectionTitle({ children }) {
+  return <h2 style={{ fontFamily: "Archivo Variable", fontStretch: "70%", fontWeight: 800, fontSize: 26, color: COLORS.ink, margin: "0 0 10px" }}>{children}</h2>;
+}
+function FactRow({ label, children }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, padding: "12px 0", borderBottom: `1px solid ${COLORS.line}`, fontFamily: "Archivo Variable", fontSize: 15 }}>
+      <span style={{ color: COLORS.brass }}>{label}</span>
+      <span style={{ color: COLORS.ink, textAlign: "right", fontWeight: 500 }}>{children}</span>
+    </div>
+  );
+}
+
+function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onOpenArtilheiros }) {
+  const [side, setSide] = useState("frente");
+  const ink = contrastColor(item.primary);
+  const p = item.personalizacao;
+  const tipo = TIPOS.find((t) => t.id === item.tipo)?.label;
+  const aut = AUTENTICIDADES.find((a) => a.id === item.autenticidade)?.label;
+  const photo = side === "costas" ? item.photoBack : item.photoFront;
+  const hasBack = Boolean(item.photoBack) || !item.photoFront;
+  const season = item.season || "";
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 40, background: COLORS.canvas, overflowY: "auto" }}>
+      <div style={{ position: "relative", background: item.primary, minHeight: 420, overflow: "hidden" }}>
+        <div aria-hidden style={{ position: "absolute", left: -10, bottom: -34, fontFamily: "Archivo Variable", fontStretch: "62%", fontWeight: 900, fontSize: season.length > 5 ? 150 : 230, lineHeight: 0.85, color: ink, opacity: 0.12, whiteSpace: "nowrap" }}>{season.length > 5 ? season.slice(0, 4) : season}</div>
+        <div style={{ position: "relative", display: "flex", justifyContent: "space-between", padding: "18px 16px" }}>
+          <button type="button" onClick={onClose} aria-label="Voltar" style={{ width: 42, height: 42, borderRadius: "50%", border: "none", background: COLORS.canvas, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><ArrowLeft size={20} color={COLORS.ink} /></button>
+          <button type="button" onClick={onEdit} style={{ height: 42, padding: "0 16px", borderRadius: 21, border: "none", background: COLORS.canvas, display: "flex", alignItems: "center", gap: 7, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 14, color: COLORS.ink, cursor: "pointer" }}><Pencil size={15} /> Editar</button>
+        </div>
+        <div style={{ position: "relative", display: "flex", justifyContent: "center", padding: "6px 0 46px", filter: "drop-shadow(0 14px 16px rgba(0,0,0,0.38))" }}>
+          {photo ? <img src={photo} alt={item.name} style={{ maxWidth: "74%", maxHeight: 290, objectFit: "contain" }} /> : <JerseyArt primary={item.primary} secondary={item.colors?.[1]} padrao={item.padrao} size={250} back={side === "costas"} numero={p?.numero} />}
+        </div>
+        {hasBack && (
+          <div style={{ position: "absolute", left: "50%", bottom: 14, transform: "translateX(-50%)", display: "flex", background: COLORS.canvas, borderRadius: 20, padding: 3 }}>
+            {["frente", "costas"].map((sd) => (
+              <button type="button" key={sd} onClick={() => setSide(sd)} style={{ padding: "6px 16px", borderRadius: 17, border: "none", background: side === sd ? COLORS.walnut : "transparent", color: side === sd ? "#0D1410" : COLORS.ink, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>{sd === "frente" ? "Frente" : "Costas"}</button>
+            ))}
           </div>
         )}
       </div>
-      <button type="button" onClick={onClick} style={{ display: "flex", justifyContent: "center", padding: "10px 0 12px", width: "100%", background: "none", border: "none", cursor: "pointer" }}>
-        <Thumb item={item} size={110} />
-      </button>
-      <button type="button" onClick={onClick} style={{ fontFamily: "Archivo Variable", fontStretch: "75%", fontSize: 19, fontWeight: 700, color: COLORS.ink, lineHeight: 1.1, background: "none", border: "none", padding: 0, textAlign: "left", cursor: "pointer" }}>{item.club || item.name}</button>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", marginTop: 4, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass }}>
-        <span style={{ color: COLORS.brassLight }}>{TIPOS.find((t) => t.id === item.tipo)?.label}</span>
-        {item.fornecedora && <span>{item.fornecedora}</span>}
-        {item.autenticidade && <span>{AUTENTICIDADES.find((a) => a.id === item.autenticidade)?.label}</span>}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
-        {item.country && <div style={{ fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass }}>{item.country}</div>}
-        <ColorDots colors={item.colors} />
-      </div>
 
-      {(item.autografada || item.usadaEmJogo) && (
-        <div style={{ display: "flex", gap: 5, marginTop: 6, flexWrap: "wrap" }}>
-          {item.autografada && <span style={{ fontFamily: "Archivo Variable", fontSize: 12, padding: "2px 7px", borderRadius: 10, background: COLORS.walnut, color: COLORS.canvas }}>autografada</span>}
-          {item.usadaEmJogo && <span style={{ fontFamily: "Archivo Variable", fontSize: 12, padding: "2px 7px", borderRadius: 10, background: COLORS.walnut, color: COLORS.canvas }}>usada em jogo</span>}
-        </div>
-      )}
+      <div style={{ padding: "22px 20px 60px", maxWidth: 640, margin: "0 auto" }}>
+        <div style={{ fontFamily: "Archivo Variable", fontSize: 14, color: COLORS.brass }}>{String(num).padStart(3, "0")} · {item.country}</div>
+        <h1 style={{ fontFamily: "Archivo Variable", fontStretch: "66%", fontWeight: 900, fontSize: 54, lineHeight: 0.92, color: COLORS.ink, margin: "6px 0 8px" }}>{item.club || item.name}</h1>
+        <div style={{ fontFamily: "Archivo Variable", fontSize: 17, color: COLORS.brassLight }}>{item.season}{tipo ? `, camisa ${tipo.toLowerCase()}` : ""}</div>
 
-      {p?.numero && (
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontFamily: "Archivo Variable", fontSize: 13, color: COLORS.ink }}>
-          <UserCheck size={14} color={p.ehVersaoJogador ? COLORS.pitch : COLORS.brass} style={{ flexShrink: 0 }} />
-          <span style={{ fontWeight: 700 }}>{p.numero}</span>
-          {p.nome && <span style={{ color: COLORS.brassLight }}>{p.nome}</span>}
-          {p.ehVersaoJogador && <span style={{ marginLeft: "auto", fontSize: 11.5, color: COLORS.pitch, fontWeight: 600 }}>jogador</span>}
-        </div>
-      )}
+        {item.curiosidade && (
+          <p style={{ fontFamily: "Archivo Variable", fontSize: 18, lineHeight: 1.5, color: COLORS.ink, margin: "26px 0 0", paddingLeft: 14, borderLeft: `4px solid ${COLORS.walnut}`, maxWidth: "60ch" }}>{item.curiosidade}</p>
+        )}
 
-      {(item.valorPago || item.valueEstimate) && (
-        <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px" }}>
-          {item.valorPago && <span style={{ fontFamily: "Archivo Variable", fontStretch: "75%", fontWeight: 700, fontSize: 18, color: COLORS.ink }}>R$ {item.valorPago}</span>}
-          {item.valueEstimate && <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.pitch }}><TrendingUp size={12} /> vale {item.valueEstimate}</span>}
-        </div>
-      )}
-
-      {(item.conservacao > 0 || item.gosto > 0) && (
-        <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
-          {item.conservacao > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, width: 44 }}>estado</span><StarRating value={item.conservacao} size={11} readOnly /></div>}
-          {item.gosto > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, width: 44 }}>gosto</span><StarRating value={item.gosto} size={11} readOnly /></div>}
-        </div>
-      )}
-
-      {(item.competicoes?.length > 0 || artilheiros?.length > 0) && (
-        <div style={{ marginTop: 10 }}>
-          
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-            {item.competicoes?.map((comp, i) => <CompeticaoBadge key={i} comp={comp} onClick={() => onOpenCompeticao(comp)} />)}
-            {artilheiros?.length > 0 && (
-              <button type="button" onClick={onOpenArtilheiros} style={{ display: "flex", flexDirection: "column", gap: 3, padding: "8px 10px", borderRadius: 4, border: `1px solid ${COLORS.line}`, background: COLORS.canvas, cursor: "pointer", textAlign: "left" }}>
-                <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, fontWeight: 600 }}>Artilheiro</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.thread, fontWeight: 700 }}>
-                  <Target size={12} color={COLORS.thread} /> {artilheiros[0].jogador}{artilheiros[0].gols ? ` (${artilheiros[0].gols})` : ""}
-                </span>
-              </button>
-            )}
+        <div style={{ marginTop: 34 }}>
+          <SectionTitle>A camisa</SectionTitle>
+          <div style={{ borderTop: `1px solid ${COLORS.line}` }}>
+            {item.fornecedora && <FactRow label="Fabricante">{item.fornecedora}</FactRow>}
+            {tipo && <FactRow label="Modelo">{tipo}</FactRow>}
+            {aut && <FactRow label="Versão">{aut}{p?.ehVersaoJogador ? " (jogador confirmado)" : ""}</FactRow>}
+            {item.colors?.length > 0 && <FactRow label="Cores"><ColorDots colors={item.colors} size={16} /></FactRow>}
+            {p?.numero && <FactRow label="Nas costas">{p.numero}{p.nome ? ` ${p.nome}` : ""}</FactRow>}
+            {item.autografada && <FactRow label="Autografada">Sim</FactRow>}
+            {item.usadaEmJogo && <FactRow label="Usada em jogo">Sim</FactRow>}
           </div>
         </div>
-      )}
 
-      {item.curiosidade && (
-        <>
-          <button type="button" onClick={() => setShowCuriosidade((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 8, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut }}>
-            {showCuriosidade ? <ChevronUp size={12} /> : <ChevronDown size={12} />} curiosidade
-          </button>
-          {showCuriosidade && <div style={{ marginTop: 6, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink, lineHeight: 1.5 }}>{item.curiosidade}</div>}
-        </>
-      )}
+        <div style={{ marginTop: 34 }}>
+          <SectionTitle>{item.status === "possui" ? "Na minha coleção" : "Na lista de interesse"}</SectionTitle>
+          <div style={{ borderTop: `1px solid ${COLORS.line}` }}>
+            {item.valorPago && <FactRow label="Paguei"><span style={{ fontFamily: "Archivo Variable", fontStretch: "75%", fontWeight: 800, fontSize: 22 }}>R$ {item.valorPago}</span></FactRow>}
+            {item.valueEstimate && <FactRow label="Vale hoje"><span style={{ color: COLORS.pitch, fontWeight: 700 }}>{item.valueEstimate}</span></FactRow>}
+            {item.conservacao > 0 && <FactRow label="Estado"><StarRating value={item.conservacao} size={16} readOnly /></FactRow>}
+            {item.gosto > 0 && <FactRow label="Quanto eu gosto"><StarRating value={item.gosto} size={16} readOnly /></FactRow>}
+          </div>
+          <button type="button" onClick={onQuick} style={{ marginTop: 14, width: "100%", padding: "13px 0", borderRadius: 8, border: `1.5px solid ${COLORS.walnut}`, background: "transparent", color: COLORS.walnut, fontFamily: "Archivo Variable", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>{item.status === "possui" ? "Avaliar estado e valor" : "Comprei essa camisa"}</button>
+        </div>
 
-      <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
-        <button type="button" onClick={onClick} style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>editar</button>
-        {item.status === "possui" ? (
-          <button type="button" onClick={onQuickAction} style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>avaliar</button>
-        ) : (
-          <button type="button" onClick={onQuickAction} style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch, fontWeight: 600, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>comprei essa</button>
+        {(item.competicoes?.length > 0 || item.artilheiros?.length > 0) && (
+          <div style={{ marginTop: 34 }}>
+            <SectionTitle>A temporada</SectionTitle>
+            <div style={{ borderTop: `1px solid ${COLORS.line}` }}>
+              {item.competicoes?.map((comp, i) => {
+                const champ = /campe/i.test(comp.colocacao || "");
+                return (
+                  <button type="button" key={i} onClick={() => onOpenCompeticao(comp)} style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 0", background: "none", border: "none", borderBottom: `1px solid ${COLORS.line}`, cursor: "pointer", textAlign: "left" }}>
+                    <span style={{ fontFamily: "Archivo Variable", fontSize: 16, fontWeight: 600, color: COLORS.ink }}>{comp.nome}</span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "Archivo Variable", fontSize: 15, color: champ ? COLORS.walnut : COLORS.brassLight, fontWeight: champ ? 700 : 500 }}>{champ && <Trophy size={15} />}{comp.colocacao}</span>
+                  </button>
+                );
+              })}
+              {item.artilheiros?.length > 0 && (
+                <button type="button" onClick={onOpenArtilheiros} style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 0", background: "none", border: "none", borderBottom: `1px solid ${COLORS.line}`, cursor: "pointer", textAlign: "left" }}>
+                  <span style={{ fontFamily: "Archivo Variable", fontSize: 16, fontWeight: 600, color: COLORS.ink }}>Artilheiro</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "Archivo Variable", fontSize: 15, color: COLORS.brassLight }}><Target size={15} color={COLORS.thread} />{item.artilheiros[0].jogador}{item.artilheiros[0].gols ? ` (${item.artilheiros[0].gols})` : ""}</span>
+                </button>
+              )}
+            </div>
+            <div style={{ marginTop: 10, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass }}>Dados gerados por IA a partir de busca na web. Podem conter imprecisões.</div>
+          </div>
         )}
       </div>
     </div>
@@ -682,6 +763,7 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
   const [fornecedora, setFornecedora] = useState(item?.fornecedora || "");
   const [primary, setPrimary] = useState(item?.primary || "#FAF8F2");
   const [colors, setColors] = useState(item?.colors || []);
+  const [padrao, setPadrao] = useState(item?.padrao || "lisa");
   const [tagsInput, setTagsInput] = useState((item?.tags || []).join(", "));
   const [autografada, setAutografada] = useState(item?.autografada || false);
   const [usadaEmJogo, setUsadaEmJogo] = useState(item?.usadaEmJogo || false);
@@ -812,7 +894,7 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
       id: item?.id || `i${Date.now()}`,
       name: name.trim() || `${club.trim()} · ${TIPOS.find((t) => t.id === tipo)?.label}`,
       club: club.trim(), season: season.trim(), country: country.trim(), tipo, autenticidade, fornecedora,
-      primary, colors,
+      primary, colors, padrao,
       tags: tagsInput.split(",").map((t) => t.trim()).filter(Boolean),
       autografada, usadaEmJogo,
       photoFront: photoFront?.previewUrl || null,
@@ -914,6 +996,16 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
 
         <Field label="Fornecedora"><FornecedoraSelect value={fornecedora} onChange={setFornecedora} /></Field>
         <Field label="Cor principal"><SingleColorPicker value={primary} onChange={setPrimary} /></Field>
+        <Field label="Padrão da camisa">
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            {PADROES.map((pd) => (
+              <button type="button" key={pd.id} onClick={() => setPadrao(pd.id)} style={{ padding: 4, borderRadius: 8, border: `1.5px solid ${padrao === pd.id ? COLORS.walnut : COLORS.line}`, background: COLORS.card, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, width: 62 }}>
+                <JerseyArt primary={primary} secondary={colors[1]} padrao={pd.id} size={38} />
+                <span style={{ fontFamily: "Archivo Variable", fontSize: 11, color: padrao === pd.id ? COLORS.walnut : COLORS.brass }}>{pd.label.replace(" horizontal", "").replace(" vertical", " vert.")}</span>
+              </button>
+            ))}
+          </div>
+        </Field>
         <Field label="Todas as cores presentes na camisa"><MultiColorPicker colors={colors} onChange={setColors} /></Field>
 
         {/* ---- personalização (nº e nome nas costas) ---- */}
@@ -1018,6 +1110,7 @@ export default function Manto() {
   const [sortBy, setSortBy] = useState("recent");
   const [groupByClub, setGroupByClub] = useState(false);
   const [formModal, setFormModal] = useState(null);
+  const [detailId, setDetailId] = useState(null);
   const [competicaoModal, setCompeticaoModal] = useState(null);
   const [artilheirosModal, setArtilheirosModal] = useState(null); // { artilheiros, club }
   const [quickActionItem, setQuickActionItem] = useState(null); // { item, mode }
@@ -1076,6 +1169,7 @@ export default function Manto() {
   function handleDelete(id) {
     setItems((its) => its.filter((i) => i.id !== id));
     setFormModal(null);
+    setDetailId(null);
   }
 
   return (
@@ -1137,15 +1231,15 @@ export default function Manto() {
             {grouped.map(([club, clubItems]) => (
               <div key={club}>
                 <div style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontWeight: 600, fontSize: 15, color: COLORS.walnut, marginBottom: 10 }}>{club} <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, fontWeight: 400 }}>· {clubItems.length}</span></div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
-                  {clubItems.map((item, idx) => <ItemCard key={item.id} item={item} index={idx} onClick={() => setFormModal({ mode: "edit", item })} onOpenCompeticao={(comp) => setCompeticaoModal({ comp, club: item.club })} onOpenArtilheiros={() => setArtilheirosModal({ artilheiros: item.artilheiros, club: item.club, primary: item.primary })} onQuickAction={() => setQuickActionItem({ item, mode: item.status === "possui" ? "rate" : "purchase" })} />)}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
+                  {clubItems.map((item, idx) => <ItemCard key={item.id} item={item} num={items.findIndex((x) => x.id === item.id) + 1} onClick={() => setDetailId(item.id)} />)}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
-            {filteredSorted.map((item, idx) => <ItemCard key={item.id} item={item} index={idx} onClick={() => setFormModal({ mode: "edit", item })} onOpenCompeticao={(comp) => setCompeticaoModal({ comp, club: item.club })} onOpenArtilheiros={() => setArtilheirosModal({ artilheiros: item.artilheiros, club: item.club, primary: item.primary })} onQuickAction={() => setQuickActionItem({ item, mode: item.status === "possui" ? "rate" : "purchase" })} />)}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
+            {filteredSorted.map((item, idx) => <ItemCard key={item.id} item={item} num={items.findIndex((x) => x.id === item.id) + 1} onClick={() => setDetailId(item.id)} />)}
           </div>
         )}
       </div>
@@ -1154,6 +1248,10 @@ export default function Manto() {
         <Plus size={24} color={COLORS.canvas} />
       </button>
 
+      {detailId && items.find((i) => i.id === detailId) && (() => {
+        const it = items.find((i) => i.id === detailId);
+        return <JerseyPage item={it} num={items.findIndex((x) => x.id === it.id) + 1} onClose={() => setDetailId(null)} onEdit={() => setFormModal({ mode: "edit", item: it })} onQuick={() => setQuickActionItem({ item: it, mode: it.status === "possui" ? "rate" : "purchase" })} onOpenCompeticao={(comp) => setCompeticaoModal({ comp, club: it.club })} onOpenArtilheiros={() => setArtilheirosModal({ artilheiros: it.artilheiros, club: it.club, primary: it.primary })} />;
+      })()}
       {formModal && <ItemFormModal item={formModal.mode === "edit" ? formModal.item : null} onClose={() => setFormModal(null)} onSave={handleSave} onDelete={handleDelete} />}
       {competicaoModal && <CompeticaoDetailModal comp={competicaoModal.comp} club={competicaoModal.club} onClose={() => setCompeticaoModal(null)} />}
       {artilheirosModal && <ArtilheirosDetailModal artilheiros={artilheirosModal.artilheiros} club={artilheirosModal.club} primary={artilheirosModal.primary} onClose={() => setArtilheirosModal(null)} />}
