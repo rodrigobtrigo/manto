@@ -5,15 +5,15 @@ import { Plus, X, Check, Search, Shirt, Sparkles, Camera, Loader2, TrendingUp, S
 
 // ---------- design tokens ----------
 const COLORS = {
-  canvas: "#EAE3D3",
-  card: "#FAF8F2",
-  ink: "#231F1B",
-  walnut: "#5B3A29",
-  brass: "#B0854A",
-  brassLight: "#D8B888",
-  thread: "#A63A32",
-  pitch: "#1F5C3F",
-  line: "#D8CDB4",
+  canvas: "#0D1410",      // gramado à noite (fundo)
+  card: "#16201A",        // superfície
+  ink: "#ECE9DF",         // texto (giz)
+  walnut: "#F2C230",      // ação principal (cartão amarelo)
+  brass: "#8E9B93",       // texto secundário
+  brassLight: "#C9D1CB",
+  thread: "#E5533D",      // cartão vermelho
+  pitch: "#4FB07A",       // verde positivo
+  line: "#27342C",
 };
 
 const FONTS_CSS = ``;
@@ -42,7 +42,7 @@ const FORNECEDORAS = [
 ];
 const CUSTOM_OPTION = "__custom__";
 
-const PRESET_COLORS = ["#231F1B", "#FAF8F2", "#A63A32", "#1E3A8A", "#0B7A3B", "#F2C230", "#3B5B7A", "#B0854A", "#7A6A53", "#C8102E"];
+const PRESET_COLORS = ["#16201A", "#FAF8F2", "#A63A32", "#1E3A8A", COLORS.pitch, "#F2C230", "#3B5B7A", "#B0854A", "#7A6A53", "#C8102E"];
 
 const SORT_OPTIONS = [
   { id: "recent", label: "Recentes" },
@@ -67,7 +67,7 @@ function deriveCompStatus(colocacao) {
 // ---------- seed data ----------
 const SEED_ITEMS = [
   { id: "i1", name: "Monterrey · Titular", club: "CF Monterrey", season: "2023", country: "México", tipo: "titular", autenticidade: "torcedor", fornecedora: "Puma", primary: "#1E3A8A", colors: ["#1E3A8A", "#FAF8F2", "#231F1B"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
-  { id: "i2", name: "Seleção Brasileira · Titular", club: "Seleção Brasileira", season: "2022", country: "Brasil", tipo: "titular", autenticidade: "torcedor", fornecedora: "Nike", primary: "#F2C230", colors: ["#F2C230", "#0B7A3B", "#1E3A8A"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
+  { id: "i2", name: "Seleção Brasileira · Titular", club: "Seleção Brasileira", season: "2022", country: "Brasil", tipo: "titular", autenticidade: "torcedor", fornecedora: "Nike", primary: "#F2C230", colors: ["#F2C230", COLORS.pitch, "#1E3A8A"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
   { id: "i3", name: "Independiente · Titular", club: "Independiente", season: "2021", country: "Argentina", tipo: "titular", autenticidade: "torcedor", fornecedora: "Kappa", primary: "#C8102E", colors: ["#C8102E", "#FAF8F2"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
 ];
 
@@ -77,7 +77,7 @@ function JerseyIcon({ primary = "#FAF8F2", size = 56 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100">
       <path d="M12,27 L30,9 Q50,22 70,9 L88,27 L77,47 L66,37 L66,93 L34,93 L34,37 L23,47 Z" fill={primary} stroke={stroke} strokeWidth={3.5} strokeLinejoin="round" />
-      <text x="50" y="70" textAnchor="middle" fontFamily="IBM Plex Mono" fontSize="26" fontWeight="600" fill={stroke}>10</text>
+      <text x="50" y="70" textAnchor="middle" fontFamily="Archivo Variable" fontStretch="68%" fontSize="26" fontWeight="600" fill={stroke}>10</text>
     </svg>
   );
 }
@@ -262,15 +262,15 @@ Se não tiver certeza real, deixe "jogador" vazio e "confiante": false — não 
 }
 
 // ---------- shared ui bits ----------
-const inputStyle = { width: "100%", padding: "10px 12px", borderRadius: 3, border: `1px solid ${COLORS.line}`, background: COLORS.card, fontFamily: "Inter Variable", fontSize: 14, color: COLORS.ink, outline: "none" };
+const inputStyle = { width: "100%", padding: "10px 12px", borderRadius: 3, border: `1px solid ${COLORS.line}`, background: COLORS.card, fontFamily: "Archivo Variable", fontSize: 14, color: COLORS.ink, outline: "none" };
 const textareaStyle = { ...inputStyle, resize: "vertical", lineHeight: 1.5 };
-const tagButtonStyle = { padding: "6px 10px", borderRadius: 3, border: `1px solid ${COLORS.line}`, fontFamily: "IBM Plex Mono", fontSize: 11, cursor: "pointer" };
+const tagButtonStyle = { padding: "6px 10px", borderRadius: 3, border: `1px solid ${COLORS.line}`, fontFamily: "Archivo Variable", fontSize: 12, cursor: "pointer" };
 const selectStyle = { ...inputStyle, appearance: "auto" };
 
 function Field({ label, children, style }) {
   return (
     <div style={{ marginBottom: 14, ...style }}>
-      <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, letterSpacing: "0.06em", color: COLORS.brass, marginBottom: 6, textTransform: "uppercase" }}>{label}</div>
+      <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginBottom: 6 }}>{label}</div>
       {children}
     </div>
   );
@@ -288,7 +288,7 @@ function HexAdder({ onAdd }) {
   }
   return (
     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-      <input value={hex} onChange={(e) => setHex(e.target.value)} placeholder="#RRGGBB" style={{ ...inputStyle, width: 100, padding: "6px 8px", fontFamily: "IBM Plex Mono", fontSize: 12 }} />
+      <input value={hex} onChange={(e) => setHex(e.target.value)} placeholder="#RRGGBB" style={{ ...inputStyle, width: 100, padding: "6px 8px", fontFamily: "Archivo Variable", fontSize: 12 }} />
       <button type="button" onClick={commit} disabled={!valid} style={{ ...tagButtonStyle, background: valid ? COLORS.walnut : COLORS.line, color: valid ? COLORS.canvas : COLORS.brass }}>adicionar</button>
     </div>
   );
@@ -318,7 +318,7 @@ function MultiColorPicker({ colors = [], onChange }) {
           {colors.map((c) => (
             <div key={c} style={{ display: "flex", alignItems: "center", gap: 4, background: COLORS.canvas, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "3px 6px 3px 3px" }}>
               <span style={{ width: 16, height: 16, borderRadius: "50%", background: c, border: `1px solid ${COLORS.line}`, display: "inline-block" }} />
-              <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.ink }}>{c}</span>
+              <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink }}>{c}</span>
               <button type="button" onClick={() => removeColor(c)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: COLORS.thread, display: "flex" }}><X size={10} /></button>
             </div>
           ))}
@@ -377,8 +377,8 @@ function CompeticaoBadge({ comp, onClick }) {
   const color = rebaixado ? COLORS.thread : campeao ? COLORS.pitch : COLORS.ink;
   return (
     <button type="button" onClick={onClick} style={{ display: "flex", flexDirection: "column", gap: 3, padding: "8px 10px", borderRadius: 4, border: `1px solid ${COLORS.line}`, background: COLORS.canvas, cursor: "pointer", textAlign: "left", width: "100%" }}>
-      <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, letterSpacing: "0.03em", color: COLORS.brass, fontWeight: 600, textTransform: "uppercase" }}>{comp.nome}</span>
-      <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "IBM Plex Mono", fontSize: 11, color, fontWeight: 700, textTransform: "uppercase" }}>
+      <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, fontWeight: 600 }}>{comp.nome}</span>
+      <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "Archivo Variable", fontSize: 12, color, fontWeight: 700 }}>
         {campeao && <Trophy size={12} color={COLORS.pitch} />}
         {campeao ? "Campeão" : (comp.colocacao || "—")}
       </span>
@@ -398,7 +398,7 @@ function JerseySilhouette({ fill, stroke, numero, size }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100">
       <path d="M12,27 L30,9 Q50,22 70,9 L88,27 L77,47 L66,37 L66,93 L34,93 L34,37 L23,47 Z" fill={fill} stroke={stroke} strokeWidth={3.5} strokeLinejoin="round" />
-      {numero && <text x="50" y="70" textAnchor="middle" fontFamily="IBM Plex Mono" fontSize="34" fontWeight="700" fill={stroke}>{numero}</text>}
+      {numero && <text x="50" y="70" textAnchor="middle" fontFamily="Archivo Variable" fontStretch="68%" fontSize="34" fontWeight="700" fill={stroke}>{numero}</text>}
     </svg>
   );
 }
@@ -415,7 +415,7 @@ function PlayerAvatar({ url, numero, primary, size = 60 }) {
       <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
         <img src={url} alt="" onError={() => setErrored(true)} style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", border: `1px solid ${COLORS.line}`, display: "block" }} />
         {numero && (
-          <div style={{ position: "absolute", bottom: -2, right: -2, background: COLORS.walnut, color: COLORS.canvas, borderRadius: "50%", width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "IBM Plex Mono", fontSize: 10, fontWeight: 700, border: `1.5px solid ${COLORS.canvas}` }}>
+          <div style={{ position: "absolute", bottom: -2, right: -2, background: COLORS.walnut, color: COLORS.canvas, borderRadius: "50%", width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Archivo Variable", fontSize: 12, fontWeight: 700, border: `1.5px solid ${COLORS.canvas}` }}>
             {numero}
           </div>
         )}
@@ -432,12 +432,12 @@ function PlayerAvatar({ url, numero, primary, size = 60 }) {
 
 function ArtilheirosDetailModal({ artilheiros, club, primary, onClose }) {
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(35,31,27,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 20 }} onClick={onClose}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.72)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 20 }} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.canvas, borderRadius: 6, padding: 20, maxWidth: 420, width: "100%", maxHeight: "85vh", overflowY: "auto", borderTop: `3px solid ${COLORS.thread}` }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
           <div>
-            <div style={{ fontFamily: "Fraunces Variable", fontWeight: 600, fontSize: 18, color: COLORS.ink }}>Artilheiros</div>
-            <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, marginTop: 2 }}>{club}</div>
+            <div style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontWeight: 600, fontSize: 18, color: COLORS.ink }}>Artilheiros</div>
+            <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 2 }}>{club}</div>
           </div>
           <button onClick={onClose}><X size={18} color={COLORS.ink} /></button>
         </div>
@@ -445,13 +445,13 @@ function ArtilheirosDetailModal({ artilheiros, club, primary, onClose }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {artilheiros.map((a, i) => (
             <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 4px", borderBottom: i < artilheiros.length - 1 ? `1px solid ${COLORS.line}` : "none" }}>
-              <div style={{ fontFamily: "Fraunces Variable", fontWeight: 700, fontSize: 18, color: COLORS.brass, width: 20 }}>{i + 1}º</div>
+              <div style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontWeight: 700, fontSize: 18, color: COLORS.brass, width: 20 }}>{i + 1}º</div>
               <PlayerAvatar url={a.fotoUrl} numero={a.numero} primary={primary} size={62} />
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "Inter Variable", fontSize: 13, fontWeight: 600, color: COLORS.ink }}>{a.jogador}</div>
-                <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass }}>{a.gols ? `${a.gols} gols` : "gols não confirmados"}</div>
+                <div style={{ fontFamily: "Archivo Variable", fontSize: 13, fontWeight: 600, color: COLORS.ink }}>{a.jogador}</div>
+                <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass }}>{a.gols ? `${a.gols} gols` : "gols não confirmados"}</div>
                 {a.fonteUrl && (
-                  <a href={a.fonteUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 3, marginTop: 3, fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.pitch, textDecoration: "underline" }}>
+                  <a href={a.fonteUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 3, marginTop: 3, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch, textDecoration: "underline" }}>
                     <ExternalLink size={9} /> fonte
                   </a>
                 )}
@@ -459,7 +459,7 @@ function ArtilheirosDetailModal({ artilheiros, club, primary, onClose }) {
             </div>
           ))}
         </div>
-        <div style={{ marginTop: 14, fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, fontStyle: "italic" }}>Dado gerado por IA a partir de busca na web — pode conter imprecisões.</div>
+        <div style={{ marginTop: 14, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass }}>Dado gerado por IA a partir de busca na web — pode conter imprecisões.</div>
       </div>
     </div>
   );
@@ -470,27 +470,27 @@ function CompeticaoDetailModal({ comp, club, onClose }) {
   const { campeao, rebaixado } = deriveCompStatus(comp.colocacao);
   const color = rebaixado ? COLORS.thread : campeao ? COLORS.pitch : COLORS.ink;
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(35,31,27,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 20 }} onClick={onClose}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.72)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 20 }} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.canvas, borderRadius: 6, padding: 20, maxWidth: 420, width: "100%", maxHeight: "85vh", overflowY: "auto", borderTop: `3px solid ${color}` }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 }}>
           <div>
-            <div style={{ fontFamily: "Fraunces Variable", fontWeight: 600, fontSize: 18, color: COLORS.ink }}>{comp.nome}</div>
-            {comp.contexto && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, marginTop: 2 }}>{comp.contexto}</div>}
+            <div style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontWeight: 600, fontSize: 18, color: COLORS.ink }}>{comp.nome}</div>
+            {comp.contexto && <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 2 }}>{comp.contexto}</div>}
           </div>
           <button onClick={onClose}><X size={18} color={COLORS.ink} /></button>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12, marginBottom: 16 }}>
           {campeao && <Trophy size={16} color={COLORS.pitch} />}
-          <span style={{ fontFamily: "IBM Plex Mono", fontSize: 13, fontWeight: 600, color }}>{club} — {campeao ? "Campeão" : (comp.colocacao || "colocação não informada")}</span>
+          <span style={{ fontFamily: "Archivo Variable", fontSize: 13, fontWeight: 600, color }}>{club} — {campeao ? "Campeão" : (comp.colocacao || "colocação não informada")}</span>
         </div>
 
         {comp.tabelaVizinhos?.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, marginBottom: 6, textTransform: "uppercase" }}>Tabela — times próximos</div>
+            <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginBottom: 6 }}>Tabela — times próximos</div>
             <div style={{ border: `1px solid ${COLORS.line}`, borderRadius: 4, overflow: "hidden" }}>
               {comp.tabelaVizinhos.map((row, i) => (
-                <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 10px", background: row.time === club ? COLORS.brassLight : i % 2 ? COLORS.card : COLORS.canvas, fontFamily: "IBM Plex Mono", fontSize: 11 }}>
+                <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 10px", background: row.time === club ? COLORS.brassLight : i % 2 ? COLORS.card : COLORS.canvas, fontFamily: "Archivo Variable", fontSize: 11 }}>
                   <span>{row.pos}º {row.time}</span>
                   {row.pontos && <span>{row.pontos} pts</span>}
                 </div>
@@ -499,14 +499,14 @@ function CompeticaoDetailModal({ comp, club, onClose }) {
           </div>
         )}
 
-        {comp.resumoIA ? <div style={{ fontFamily: "Inter Variable", fontSize: 13, color: COLORS.ink, lineHeight: 1.6 }}>{comp.resumoIA}</div> : <div style={{ fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.brass }}>Sem resumo cadastrado pra essa competição ainda.</div>}
+        {comp.resumoIA ? <div style={{ fontFamily: "Archivo Variable", fontSize: 13, color: COLORS.ink, lineHeight: 1.6 }}>{comp.resumoIA}</div> : <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass }}>Sem resumo cadastrado pra essa competição ainda.</div>}
 
         {comp.fonteUrl && (
-          <a href={comp.fonteUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 12, fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.pitch, textDecoration: "underline" }}>
+          <a href={comp.fonteUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 12, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch, textDecoration: "underline" }}>
             <ExternalLink size={11} /> ver fonte
           </a>
         )}
-        <div style={{ marginTop: 12, fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, fontStyle: "italic" }}>Dado gerado por IA a partir de busca na web — pode conter imprecisões.</div>
+        <div style={{ marginTop: 12, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass }}>Dado gerado por IA a partir de busca na web — pode conter imprecisões.</div>
       </div>
     </div>
   );
@@ -516,15 +516,15 @@ function CompeticaoDetailModal({ comp, club, onClose }) {
 function DesempenhoPreview({ competicoes, artilheiros, onOpenCompeticao, onOpenArtilheiros }) {
   const hasData = competicoes?.length > 0 || artilheiros?.length > 0;
   if (!hasData) {
-    return <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, fontStyle: "italic" }}>Nenhum dado ainda — use "Buscar" ou "Identificar pela foto" acima. Isso vem da pesquisa, não é preenchido à mão.</div>;
+    return <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass }}>Nenhum dado ainda — use "Buscar" ou "Identificar pela foto" acima. Isso vem da pesquisa, não é preenchido à mão.</div>;
   }
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
       {competicoes.map((comp, i) => <CompeticaoBadge key={i} comp={comp} onClick={() => onOpenCompeticao(comp)} />)}
       {artilheiros?.length > 0 && (
         <button type="button" onClick={onOpenArtilheiros} style={{ display: "flex", flexDirection: "column", gap: 3, padding: "8px 10px", borderRadius: 4, border: `1px solid ${COLORS.line}`, background: COLORS.canvas, cursor: "pointer", textAlign: "left" }}>
-          <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, letterSpacing: "0.03em", color: COLORS.brass, fontWeight: 600, textTransform: "uppercase" }}>Artilheiro</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.thread, fontWeight: 700 }}>
+          <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, fontWeight: 600 }}>Artilheiro</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.thread, fontWeight: 700 }}>
             <Target size={12} color={COLORS.thread} /> {artilheiros[0].jogador}{artilheiros[0].gols ? ` (${artilheiros[0].gols})` : ""}
           </span>
         </button>
@@ -541,61 +541,66 @@ function ItemCard({ item, index, onClick, onOpenCompeticao, onOpenArtilheiros, o
   const p = item.personalizacao;
 
   return (
-    <div style={{ background: COLORS.card, border: `1.5px solid ${COLORS.line}`, borderRadius: 3, padding: 12, position: "relative" }}>
-      {item.status === "interesse" && (
-        <div style={{ position: "absolute", top: 8, right: 8, background: COLORS.thread, borderRadius: "50%", width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <Heart size={11} color={COLORS.canvas} fill={COLORS.canvas} />
-        </div>
-      )}
-      <button type="button" onClick={onClick} style={{ display: "flex", justifyContent: "center", paddingBottom: 8, width: "100%", background: "none", border: "none", cursor: "pointer" }}>
-        <Thumb item={item} size={100} />
-      </button>
-      <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, letterSpacing: "0.06em", color: COLORS.brass, marginBottom: 3 }}>
-        {code} {item.season && `· ${item.season}`} {item.fornecedora && `· ${item.fornecedora}`} {item.autenticidade && `· ${AUTENTICIDADES.find((a) => a.id === item.autenticidade)?.label}`}
+    <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 6, padding: "12px 12px 14px", position: "relative" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", minHeight: 40 }}>
+        <div style={{ fontFamily: "Archivo Variable", fontStretch: "62%", fontWeight: 800, fontSize: item.season && item.season.length > 5 ? 34 : 46, lineHeight: 0.9, color: COLORS.ink, letterSpacing: "-0.01em" }}>{item.season || "—"}</div>
+        {item.status === "interesse" && (
+          <div style={{ background: COLORS.thread, borderRadius: "50%", width: 22, height: 22, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <Heart size={12} color={COLORS.canvas} fill={COLORS.canvas} />
+          </div>
+        )}
       </div>
-      <button type="button" onClick={onClick} style={{ fontFamily: "Inter Variable", fontSize: 13, fontWeight: 500, color: COLORS.ink, lineHeight: 1.25, background: "none", border: "none", padding: 0, textAlign: "left", cursor: "pointer" }}>{item.name}</button>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
-        {item.country && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass }}>{item.country}</div>}
+      <button type="button" onClick={onClick} style={{ display: "flex", justifyContent: "center", padding: "10px 0 12px", width: "100%", background: "none", border: "none", cursor: "pointer" }}>
+        <Thumb item={item} size={110} />
+      </button>
+      <button type="button" onClick={onClick} style={{ fontFamily: "Archivo Variable", fontStretch: "75%", fontSize: 19, fontWeight: 700, color: COLORS.ink, lineHeight: 1.1, background: "none", border: "none", padding: 0, textAlign: "left", cursor: "pointer" }}>{item.club || item.name}</button>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", marginTop: 4, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass }}>
+        <span style={{ color: COLORS.brassLight }}>{TIPOS.find((t) => t.id === item.tipo)?.label}</span>
+        {item.fornecedora && <span>{item.fornecedora}</span>}
+        {item.autenticidade && <span>{AUTENTICIDADES.find((a) => a.id === item.autenticidade)?.label}</span>}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
+        {item.country && <div style={{ fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass }}>{item.country}</div>}
         <ColorDots colors={item.colors} />
       </div>
 
       {(item.autografada || item.usadaEmJogo) && (
         <div style={{ display: "flex", gap: 5, marginTop: 6, flexWrap: "wrap" }}>
-          {item.autografada && <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, padding: "2px 7px", borderRadius: 10, background: COLORS.walnut, color: COLORS.canvas }}>autografada</span>}
-          {item.usadaEmJogo && <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, padding: "2px 7px", borderRadius: 10, background: COLORS.walnut, color: COLORS.canvas }}>usada em jogo</span>}
+          {item.autografada && <span style={{ fontFamily: "Archivo Variable", fontSize: 12, padding: "2px 7px", borderRadius: 10, background: COLORS.walnut, color: COLORS.canvas }}>autografada</span>}
+          {item.usadaEmJogo && <span style={{ fontFamily: "Archivo Variable", fontSize: 12, padding: "2px 7px", borderRadius: 10, background: COLORS.walnut, color: COLORS.canvas }}>usada em jogo</span>}
         </div>
       )}
 
       {p?.numero && (
-        <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 6, fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.ink }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 6, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink }}>
           <UserCheck size={11} color={p.ehVersaoJogador ? COLORS.pitch : COLORS.brass} />
-          nº {p.numero}{p.nome ? ` — ${p.nome}` : ""} {p.ehVersaoJogador && <span style={{ color: COLORS.pitch, fontWeight: 600 }}>· jogador confirmado</span>}
+          nº {p.numero}{p.nome ? ` ${p.nome}` : ""} {p.ehVersaoJogador && <span style={{ color: COLORS.pitch, fontWeight: 600, marginLeft: 4 }}>jogador confirmado</span>}
         </div>
       )}
 
       {(item.valorPago || item.valueEstimate) && (
         <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 2 }}>
-          {item.valorPago && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass }}>pago: R$ {item.valorPago}</div>}
-          {item.valueEstimate && <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.pitch }}><TrendingUp size={11} /> {item.valueEstimate}</div>}
+          {item.valorPago && <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass }}>pago: R$ {item.valorPago}</div>}
+          {item.valueEstimate && <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch }}><TrendingUp size={11} /> {item.valueEstimate}</div>}
         </div>
       )}
 
       {(item.conservacao > 0 || item.gosto > 0) && (
         <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
-          {item.conservacao > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, width: 58 }}>estado</span><StarRating value={item.conservacao} size={11} readOnly /></div>}
-          {item.gosto > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, width: 58 }}>gosto</span><StarRating value={item.gosto} size={11} readOnly /></div>}
+          {item.conservacao > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, width: 58 }}>estado</span><StarRating value={item.conservacao} size={11} readOnly /></div>}
+          {item.gosto > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, width: 58 }}>gosto</span><StarRating value={item.gosto} size={11} readOnly /></div>}
         </div>
       )}
 
       {(item.competicoes?.length > 0 || artilheiros?.length > 0) && (
         <div style={{ marginTop: 10 }}>
-          <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, letterSpacing: "0.05em", color: COLORS.brass, textTransform: "uppercase", marginBottom: 5 }}>Desempenho da temporada</div>
+          
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
             {item.competicoes?.map((comp, i) => <CompeticaoBadge key={i} comp={comp} onClick={() => onOpenCompeticao(comp)} />)}
             {artilheiros?.length > 0 && (
               <button type="button" onClick={onOpenArtilheiros} style={{ display: "flex", flexDirection: "column", gap: 3, padding: "8px 10px", borderRadius: 4, border: `1px solid ${COLORS.line}`, background: COLORS.canvas, cursor: "pointer", textAlign: "left" }}>
-                <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, letterSpacing: "0.03em", color: COLORS.brass, fontWeight: 600, textTransform: "uppercase" }}>Artilheiro</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.thread, fontWeight: 700 }}>
+                <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, fontWeight: 600 }}>Artilheiro</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.thread, fontWeight: 700 }}>
                   <Target size={12} color={COLORS.thread} /> {artilheiros[0].jogador}{artilheiros[0].gols ? ` (${artilheiros[0].gols})` : ""}
                 </span>
               </button>
@@ -606,19 +611,19 @@ function ItemCard({ item, index, onClick, onOpenCompeticao, onOpenArtilheiros, o
 
       {item.curiosidade && (
         <>
-          <button type="button" onClick={() => setShowCuriosidade((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 8, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.walnut }}>
+          <button type="button" onClick={() => setShowCuriosidade((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 8, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut }}>
             {showCuriosidade ? <ChevronUp size={12} /> : <ChevronDown size={12} />} curiosidade
           </button>
-          {showCuriosidade && <div style={{ marginTop: 6, fontFamily: "Inter Variable", fontSize: 12, color: COLORS.ink, lineHeight: 1.5 }}>{item.curiosidade}</div>}
+          {showCuriosidade && <div style={{ marginTop: 6, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink, lineHeight: 1.5 }}>{item.curiosidade}</div>}
         </>
       )}
 
       <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
-        <button type="button" onClick={onClick} style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>editar</button>
+        <button type="button" onClick={onClick} style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>editar</button>
         {item.status === "possui" ? (
-          <button type="button" onClick={onQuickAction} style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>avaliar</button>
+          <button type="button" onClick={onQuickAction} style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>avaliar</button>
         ) : (
-          <button type="button" onClick={onQuickAction} style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.pitch, fontWeight: 600, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>comprei essa</button>
+          <button type="button" onClick={onQuickAction} style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch, fontWeight: 600, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>comprei essa</button>
         )}
       </div>
     </div>
@@ -633,13 +638,13 @@ function QuickActionModal({ item, mode, onClose, onSave }) {
   const isPurchase = mode === "purchase";
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(35,31,27,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 55, padding: 20 }} onClick={onClose}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.72)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 55, padding: 20 }} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.canvas, borderRadius: 6, padding: 20, maxWidth: 380, width: "100%", borderTop: `3px solid ${isPurchase ? COLORS.pitch : COLORS.walnut}` }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-          <div style={{ fontFamily: "Fraunces Variable", fontWeight: 600, fontSize: 17, color: COLORS.ink }}>{isPurchase ? "Comprei essa camisa" : "Avaliar"}</div>
+          <div style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontWeight: 600, fontSize: 17, color: COLORS.ink }}>{isPurchase ? "Comprei essa camisa" : "Avaliar"}</div>
           <button onClick={onClose}><X size={18} color={COLORS.ink} /></button>
         </div>
-        <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, marginBottom: 16 }}>{item.name}</div>
+        <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginBottom: 16 }}>{item.name}</div>
 
         <Field label="Valor pago (opcional)">
           <input value={valorPago} onChange={(e) => setValorPago(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="ex.: 250" style={inputStyle} inputMode="decimal" autoFocus={isPurchase} />
@@ -650,7 +655,7 @@ function QuickActionModal({ item, mode, onClose, onSave }) {
         <button
           type="button"
           onClick={() => onSave({ ...item, valorPago: valorPago.trim(), conservacao, gosto, status: "possui" })}
-          style={{ width: "100%", padding: "12px 0", borderRadius: 3, background: isPurchase ? COLORS.pitch : COLORS.walnut, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13.5, cursor: "pointer" }}
+          style={{ width: "100%", padding: "12px 0", borderRadius: 3, background: isPurchase ? COLORS.pitch : COLORS.walnut, color: COLORS.canvas, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13.5, cursor: "pointer" }}
         >
           {isPurchase ? "Mover pra minha coleção" : "Salvar avaliação"}
         </button>
@@ -660,7 +665,7 @@ function QuickActionModal({ item, mode, onClose, onSave }) {
 }
 
 function EmptyState({ text }) {
-  return <div style={{ textAlign: "center", padding: "50px 20px", fontFamily: "IBM Plex Mono", fontSize: 12, color: COLORS.brass, border: `1px dashed ${COLORS.line}`, borderRadius: 4 }}>{text}</div>;
+  return <div style={{ textAlign: "center", padding: "50px 20px", fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, border: `1px dashed ${COLORS.line}`, borderRadius: 4 }}>{text}</div>;
 }
 
 // ---------- jersey form modal (add + edit) ----------
@@ -817,59 +822,59 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
   }
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(35,31,27,0.55)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={onClose}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.72)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.canvas, width: "100%", maxWidth: 480, borderRadius: "10px 10px 0 0", padding: "20px 20px 28px", maxHeight: "92vh", overflowY: "auto", borderTop: `3px solid ${COLORS.walnut}` }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <div style={{ fontFamily: "Fraunces Variable", fontSize: 20, fontWeight: 600, color: COLORS.ink }}>{isEdit ? "Editar camisa" : "Nova camisa"}</div>
+          <div style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontSize: 20, fontWeight: 600, color: COLORS.ink }}>{isEdit ? "Editar camisa" : "Nova camisa"}</div>
           <button onClick={onClose}><X size={20} color={COLORS.ink} /></button>
         </div>
 
         <div style={{ background: COLORS.card, border: `1.5px solid ${COLORS.walnut}`, borderRadius: 4, padding: 14, marginBottom: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
             <Camera size={14} color={COLORS.walnut} />
-            <span style={{ fontFamily: "IBM Plex Mono", fontSize: 10, letterSpacing: "0.06em", color: COLORS.walnut, textTransform: "uppercase" }}>Fotos da camisa</span>
+            <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut }}>Fotos da camisa</span>
           </div>
 
           <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
             <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, marginBottom: 6 }}>FRENTE</div>
+              <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginBottom: 6 }}>FRENTE</div>
               {photoFront ? (
                 <div>
                   <img src={photoFront.previewUrl} alt="Frente" style={{ width: "100%", height: 90, objectFit: "cover", borderRadius: 3, border: `1px solid ${COLORS.line}`, marginBottom: 4 }} />
-                  <button type="button" onClick={() => frontInputRef.current?.click()} style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.walnut, background: "none", border: "none", cursor: "pointer" }}>trocar</button>
+                  <button type="button" onClick={() => frontInputRef.current?.click()} style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut, background: "none", border: "none", cursor: "pointer" }}>trocar</button>
                 </div>
               ) : (
                 <button type="button" onClick={() => frontInputRef.current?.click()} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, width: "100%", height: 90, borderRadius: 3, border: `1.5px dashed ${COLORS.brass}`, background: COLORS.canvas, cursor: "pointer" }}>
                   <Camera size={16} color={COLORS.brass} />
-                  <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.ink }}>adicionar</span>
+                  <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink }}>adicionar</span>
                 </button>
               )}
               <input ref={frontInputRef} type="file" accept="image/*" onChange={handleFrontChange} style={{ display: "none" }} />
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, marginBottom: 6 }}>COSTAS (opcional)</div>
+              <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginBottom: 6 }}>COSTAS (opcional)</div>
               {photoBack ? (
                 <div>
                   <img src={photoBack.previewUrl} alt="Costas" style={{ width: "100%", height: 90, objectFit: "cover", borderRadius: 3, border: `1px solid ${COLORS.line}`, marginBottom: 4 }} />
-                  <button type="button" onClick={() => backInputRef.current?.click()} style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.walnut, background: "none", border: "none", cursor: "pointer" }}>trocar</button>
+                  <button type="button" onClick={() => backInputRef.current?.click()} style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut, background: "none", border: "none", cursor: "pointer" }}>trocar</button>
                 </div>
               ) : (
                 <button type="button" onClick={() => backInputRef.current?.click()} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, width: "100%", height: 90, borderRadius: 3, border: `1.5px dashed ${COLORS.line}`, background: COLORS.canvas, cursor: "pointer" }}>
                   <Camera size={16} color={COLORS.brass} />
-                  <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.ink }}>adicionar</span>
+                  <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink }}>adicionar</span>
                 </button>
               )}
               <input ref={backInputRef} type="file" accept="image/*" onChange={handleBackChange} style={{ display: "none" }} />
             </div>
           </div>
 
-          <button type="button" onClick={handleIdentify} disabled={!newFrontData || identifying} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "10px 0", borderRadius: 3, background: newFrontData && !identifying ? COLORS.walnut : COLORS.line, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13, cursor: newFrontData && !identifying ? "pointer" : "not-allowed" }}>
+          <button type="button" onClick={handleIdentify} disabled={!newFrontData || identifying} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "10px 0", borderRadius: 3, background: newFrontData && !identifying ? COLORS.walnut : COLORS.line, color: COLORS.canvas, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13, cursor: newFrontData && !identifying ? "pointer" : "not-allowed" }}>
             {identifying ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
             {identifying ? "Identificando... (até 20s)" : "Identificar tudo pela foto"}
           </button>
-          {identifyError && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.thread, marginTop: 8 }}>{identifyError}</div>}
-          {identified && !identifyError && <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: "IBM Plex Mono", fontSize: 10, color: "#0B7A3B", marginTop: 8 }}><Check size={11} /> Preenchido pela IA — revise abaixo</div>}
-          <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, fontStyle: "italic", marginTop: 8 }}>Depende de um recurso instável na plataforma agora. Se falhar, use a busca por texto abaixo (essa funciona).</div>
+          {identifyError && <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.thread, marginTop: 8 }}>{identifyError}</div>}
+          {identified && !identifyError && <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch, marginTop: 8 }}><Check size={11} /> Preenchido pela IA — revise abaixo</div>}
+          <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 8 }}>A IA lê a foto, preenche os campos e você revisa antes de salvar.</div>
         </div>
 
         <Field label="Nome de exibição">
@@ -882,13 +887,13 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
         </div>
 
         <div style={{ background: COLORS.card, border: `1px dashed ${COLORS.pitch}`, borderRadius: 4, padding: 12, marginBottom: 14 }}>
-          <button type="button" onClick={handleResearch} disabled={!canResearch} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "10px 0", borderRadius: 3, background: canResearch ? COLORS.pitch : COLORS.line, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13, cursor: canResearch ? "pointer" : "not-allowed" }}>
+          <button type="button" onClick={handleResearch} disabled={!canResearch} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "10px 0", borderRadius: 3, background: canResearch ? COLORS.pitch : COLORS.line, color: COLORS.canvas, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13, cursor: canResearch ? "pointer" : "not-allowed" }}>
             {researching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
             {researching ? "Pesquisando..." : "Buscar país, fornecedora, desempenho e valor"}
           </button>
-          {!club.trim() || !season.trim() ? <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, marginTop: 8 }}>Preencha clube e temporada acima pra habilitar.</div> : null}
-          {researchError && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.thread, marginTop: 8 }}>{researchError}</div>}
-          {researched && !researchError && <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: "IBM Plex Mono", fontSize: 10, color: "#0B7A3B", marginTop: 8 }}><Check size={11} /> Preenchido pela IA — revise abaixo</div>}
+          {!club.trim() || !season.trim() ? <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 8 }}>Preencha clube e temporada acima pra habilitar.</div> : null}
+          {researchError && <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.thread, marginTop: 8 }}>{researchError}</div>}
+          {researched && !researchError && <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch, marginTop: 8 }}><Check size={11} /> Preenchido pela IA — revise abaixo</div>}
         </div>
 
         <Field label="País de origem"><input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="ex.: México" style={inputStyle} /></Field>
@@ -911,19 +916,19 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
 
         {/* ---- personalização (nº e nome nas costas) ---- */}
         <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 4, padding: 12, marginBottom: 14 }}>
-          <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, letterSpacing: "0.06em", color: COLORS.walnut, textTransform: "uppercase", marginBottom: 10 }}>Personalização (nº e nome nas costas)</div>
+          <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut, marginBottom: 10 }}>Personalização (nº e nome nas costas)</div>
           <div style={{ display: "flex", gap: 10, marginBottom: 8 }}>
             <input value={personalizacao.numero} onChange={(e) => setPersonalizacao({ ...personalizacao, numero: e.target.value })} placeholder="Nº" style={{ ...inputStyle, flex: 1 }} />
             <input value={personalizacao.nome} onChange={(e) => setPersonalizacao({ ...personalizacao, nome: e.target.value })} placeholder="Nome nas costas" style={{ ...inputStyle, flex: 2 }} />
           </div>
-          <button type="button" onClick={handleVerifyPlayer} disabled={!canVerify} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%", padding: "8px 0", borderRadius: 3, background: canVerify ? COLORS.pitch : COLORS.line, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 12, cursor: canVerify ? "pointer" : "not-allowed" }}>
+          <button type="button" onClick={handleVerifyPlayer} disabled={!canVerify} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%", padding: "8px 0", borderRadius: 3, background: canVerify ? COLORS.pitch : COLORS.line, color: COLORS.canvas, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 12, cursor: canVerify ? "pointer" : "not-allowed" }}>
             {verifying ? <Loader2 size={13} className="animate-spin" /> : <UserCheck size={13} />}
             {verifying ? "Verificando..." : "Verificar se é um jogador real"}
           </button>
-          {!canVerify && personalizacao.numero.trim() && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, marginTop: 6 }}>Preencha clube e temporada pra verificar.</div>}
-          {verifyNote && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: personalizacao.ehVersaoJogador ? "#0B7A3B" : COLORS.brass, marginTop: 8 }}>{verifyNote}</div>}
+          {!canVerify && personalizacao.numero.trim() && <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 6 }}>Preencha clube e temporada pra verificar.</div>}
+          {verifyNote && <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: personalizacao.ehVersaoJogador ? COLORS.pitch : COLORS.brass, marginTop: 8 }}>{verifyNote}</div>}
           {personalizacao.ehVersaoJogador && (
-            <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.pitch }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch }}>
               <input type="checkbox" checked={personalizacao.ehVersaoJogador} onChange={(e) => setPersonalizacao({ ...personalizacao, ehVersaoJogador: e.target.checked })} />
               marcar como camisa de jogador confirmado
             </label>
@@ -934,33 +939,33 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
           <textarea value={curiosidade} onChange={(e) => setCuriosidade(e.target.value)} rows={3} placeholder="Preencha à mão ou use a busca acima" style={textareaStyle} />
         </Field>
 
-        <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, letterSpacing: "0.06em", color: COLORS.brass, marginBottom: 8, textTransform: "uppercase" }}>Desempenho da temporada — por competição</div>
+        <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginBottom: 8 }}>Desempenho da temporada — por competição</div>
         <div style={{ marginBottom: 14 }}>
           <DesempenhoPreview competicoes={competicoes} artilheiros={artilheiros} onOpenCompeticao={setPreviewComp} onOpenArtilheiros={() => setShowArtilheirosModal(true)} />
-          <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, fontStyle: "italic", marginTop: 6 }}>
+          <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 6 }}>
             Isso é um fato ligado a {club || "[clube]"} na temporada {season || "[temporada]"} — não é editável à mão. Se mudar o clube/temporada, use "Buscar" de novo pra atualizar.
           </div>
         </div>
 
         {valueEstimate && (
           <div style={{ background: COLORS.card, border: `1px dashed ${COLORS.pitch}`, borderRadius: 4, padding: 12, marginBottom: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "IBM Plex Mono", fontSize: 13, color: COLORS.pitch, fontWeight: 600 }}><TrendingUp size={13} /> {valueEstimate}</div>
-            {valueNote && <div style={{ marginTop: 4, fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass }}>{valueNote}</div>}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "Archivo Variable", fontSize: 13, color: COLORS.pitch, fontWeight: 600 }}><TrendingUp size={13} /> {valueEstimate}</div>
+            {valueNote && <div style={{ marginTop: 4, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass }}>{valueNote}</div>}
             {valueSourceUrl && (
-              <a href={valueSourceUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 6, fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.pitch, textDecoration: "underline" }}>
+              <a href={valueSourceUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 6, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch, textDecoration: "underline" }}>
                 <ExternalLink size={10} /> fonte
               </a>
             )}
-            <div style={{ marginTop: 6, fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, fontStyle: "italic" }}>Estimativa gerada por IA — não é garantia de preço real.</div>
+            <div style={{ marginTop: 6, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass }}>Estimativa gerada por IA — não é garantia de preço real.</div>
           </div>
         )}
 
         <Field label="Detalhes">
           <div style={{ display: "flex", gap: 14 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.ink }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink }}>
               <input type="checkbox" checked={autografada} onChange={(e) => setAutografada(e.target.checked)} /> Autografada
             </label>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.ink }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink }}>
               <input type="checkbox" checked={usadaEmJogo} onChange={(e) => setUsadaEmJogo(e.target.checked)} /> Usada em jogo
             </label>
           </div>
@@ -968,7 +973,7 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
         <Field label="Outras etiquetas (separadas por vírgula)"><input value={tagsInput} onChange={(e) => setTagsInput(e.target.value)} placeholder="ex.: edição comemorativa, patrocinador especial" style={inputStyle} /></Field>
 
         <div style={{ borderTop: `1px solid ${COLORS.line}`, paddingTop: 14, marginTop: 4, marginBottom: 18 }}>
-          <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, letterSpacing: "0.06em", color: COLORS.walnut, textTransform: "uppercase", marginBottom: 12 }}>Sua avaliação</div>
+          <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut, marginBottom: 12 }}>Sua avaliação</div>
           <Field label="Valor pago (opcional)"><input value={valorPago} onChange={(e) => setValorPago(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="ex.: 250" style={inputStyle} inputMode="decimal" /></Field>
           <Field label="Estado de conservação"><StarRating value={conservacao} onChange={setConservacao} size={22} /></Field>
           <Field label="Gosto pessoal"><StarRating value={gosto} onChange={setGosto} size={22} /></Field>
@@ -983,16 +988,16 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
               </div>
             </Field>
             <div style={{ display: "flex", gap: 10 }}>
-              <button type="button" onClick={() => { if (confirmingDelete) { onDelete(item.id); } else { setConfirmingDelete(true); } }} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "12px 16px", borderRadius: 3, background: "transparent", border: `1.5px solid ${COLORS.thread}`, color: COLORS.thread, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13.5, cursor: "pointer" }}>
+              <button type="button" onClick={() => { if (confirmingDelete) { onDelete(item.id); } else { setConfirmingDelete(true); } }} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "12px 16px", borderRadius: 3, background: "transparent", border: `1.5px solid ${COLORS.thread}`, color: COLORS.thread, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13.5, cursor: "pointer" }}>
                 <Trash2 size={14} /> {confirmingDelete ? "Confirmar exclusão" : "Excluir"}
               </button>
-              <button type="button" disabled={!canSave} onClick={() => onSave(buildItem())} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: canSave ? COLORS.walnut : COLORS.line, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Salvar alterações</button>
+              <button type="button" disabled={!canSave} onClick={() => onSave(buildItem())} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: canSave ? COLORS.walnut : COLORS.line, color: COLORS.canvas, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Salvar alterações</button>
             </div>
           </>
         ) : (
           <div style={{ display: "flex", gap: 10 }}>
-            <button type="button" disabled={!canSave} onClick={() => onSave({ ...buildItem(), status: "interesse" })} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: "transparent", border: `1.5px solid ${canSave ? COLORS.thread : COLORS.line}`, color: canSave ? COLORS.thread : COLORS.brass, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Tenho interesse</button>
-            <button type="button" disabled={!canSave} onClick={() => onSave({ ...buildItem(), status: "possui" })} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: canSave ? COLORS.walnut : COLORS.line, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Adicionar à coleção</button>
+            <button type="button" disabled={!canSave} onClick={() => onSave({ ...buildItem(), status: "interesse" })} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: "transparent", border: `1.5px solid ${canSave ? COLORS.thread : COLORS.line}`, color: canSave ? COLORS.thread : COLORS.brass, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Tenho interesse</button>
+            <button type="button" disabled={!canSave} onClick={() => onSave({ ...buildItem(), status: "possui" })} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: canSave ? COLORS.walnut : COLORS.line, color: COLORS.canvas, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Adicionar à coleção</button>
           </div>
         )}
       </div>
@@ -1072,27 +1077,37 @@ export default function Manto() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: COLORS.canvas, fontFamily: "Inter Variable", paddingBottom: 40 }}>
+    <div style={{ minHeight: "100vh", background: COLORS.canvas, fontFamily: "Archivo Variable", paddingBottom: 40 }}>
       <style>{FONTS_CSS}</style>
 
-      <div style={{ padding: "28px 20px 18px", borderBottom: `1px solid ${COLORS.line}` }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <Shirt size={22} color={COLORS.walnut} />
-          <h1 style={{ fontFamily: "Fraunces Variable", fontWeight: 700, fontSize: 30, color: COLORS.ink, letterSpacing: "-0.01em", margin: 0 }}>manto</h1>
-        </div>
-        <div style={{ fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.brass, marginTop: 2, letterSpacing: "0.04em" }}>
-          {view === "possui" ? `${viewItems.length} peças · ${clubesUnicos} times${totalInvestido > 0 ? ` · R$ ${totalInvestido.toFixed(2)} investidos` : ""}${totalEstimado > 0 ? ` · ≈ R$ ${totalEstimado.toFixed(2)} estimados` : ""}` : `${viewItems.length} na lista de interesse`}
+      <div style={{ padding: "30px 20px 18px", borderBottom: `1px solid ${COLORS.line}` }}>
+        <h1 style={{ fontFamily: "Archivo Variable", fontStretch: "62%", fontWeight: 800, fontSize: 52, color: COLORS.ink, letterSpacing: "-0.015em", lineHeight: 0.9, margin: 0 }}>manto</h1>
+        <div style={{ display: "flex", gap: 22, marginTop: 14, flexWrap: "wrap" }}>
+          {(view === "possui"
+            ? [
+                { n: viewItems.length, l: viewItems.length === 1 ? "peça" : "peças" },
+                { n: clubesUnicos, l: clubesUnicos === 1 ? "time" : "times" },
+                ...(totalInvestido > 0 ? [{ n: `R$ ${Math.round(totalInvestido).toLocaleString("pt-BR")}`, l: "investidos" }] : []),
+                ...(totalEstimado > 0 ? [{ n: `R$ ${Math.round(totalEstimado).toLocaleString("pt-BR")}`, l: "estimados" }] : []),
+              ]
+            : [{ n: viewItems.length, l: "na lista de interesse" }]
+          ).map((st) => (
+            <div key={st.l}>
+              <div style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontWeight: 800, fontSize: 30, lineHeight: 1, color: COLORS.walnut }}>{st.n}</div>
+              <div style={{ fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass, marginTop: 3 }}>{st.l}</div>
+            </div>
+          ))}
         </div>
 
         <div style={{ display: "flex", marginTop: 14, background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 3, padding: 3 }}>
           {[{ id: "possui", label: "Minha coleção" }, { id: "interesse", label: "Lista de interesse" }].map((v) => (
-            <button type="button" key={v.id} onClick={() => setView(v.id)} style={{ flex: 1, padding: "8px 0", borderRadius: 2, border: "none", background: view === v.id ? COLORS.walnut : "transparent", color: view === v.id ? COLORS.canvas : COLORS.ink, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}>{v.label}</button>
+            <button type="button" key={v.id} onClick={() => setView(v.id)} style={{ flex: 1, padding: "8px 0", borderRadius: 2, border: "none", background: view === v.id ? COLORS.walnut : "transparent", color: view === v.id ? COLORS.canvas : COLORS.ink, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}>{v.label}</button>
           ))}
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 3, padding: "8px 10px" }}>
           <Search size={15} color={COLORS.brass} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar clube, temporada, fornecedora..." style={{ border: "none", outline: "none", background: "none", fontFamily: "Inter Variable", fontSize: 13, flex: 1, color: COLORS.ink }} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar clube, temporada, fornecedora..." style={{ border: "none", outline: "none", background: "none", fontFamily: "Archivo Variable", fontSize: 13, flex: 1, color: COLORS.ink }} />
         </div>
 
         <div style={{ display: "flex", gap: 8, marginTop: 10, alignItems: "center" }}>
@@ -1100,7 +1115,7 @@ export default function Manto() {
             <ArrowUpDown size={13} color={COLORS.brass} />
             <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ ...inputStyle, padding: "6px 8px", fontSize: 12 }}>{SORT_OPTIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
           </div>
-          <button type="button" onClick={() => setGroupByClub((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 5, padding: "7px 10px", borderRadius: 3, border: `1px solid ${groupByClub ? COLORS.walnut : COLORS.line}`, background: groupByClub ? COLORS.walnut : "transparent", color: groupByClub ? COLORS.canvas : COLORS.ink, fontFamily: "IBM Plex Mono", fontSize: 11, cursor: "pointer", whiteSpace: "nowrap" }}>
+          <button type="button" onClick={() => setGroupByClub((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 5, padding: "7px 10px", borderRadius: 3, border: `1px solid ${groupByClub ? COLORS.walnut : COLORS.line}`, background: groupByClub ? COLORS.walnut : "transparent", color: groupByClub ? COLORS.canvas : COLORS.ink, fontFamily: "Archivo Variable", fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}>
             <Layers size={12} /> por clube
           </button>
         </div>
@@ -1108,7 +1123,7 @@ export default function Manto() {
 
       <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "14px 20px", borderBottom: `1px solid ${COLORS.line}` }}>
         {[{ id: "all", label: "Tudo" }, ...TIPOS].map((t) => (
-          <button type="button" key={t.id} onClick={() => setFilter(t.id)} style={{ whiteSpace: "nowrap", padding: "7px 12px", borderRadius: 3, border: `1px solid ${filter === t.id ? COLORS.walnut : COLORS.line}`, background: filter === t.id ? COLORS.walnut : "transparent", color: filter === t.id ? COLORS.canvas : COLORS.ink, fontFamily: "IBM Plex Mono", fontSize: 11, letterSpacing: "0.03em", cursor: "pointer" }}>{t.label}</button>
+          <button type="button" key={t.id} onClick={() => setFilter(t.id)} style={{ whiteSpace: "nowrap", padding: "7px 12px", borderRadius: 3, border: `1px solid ${filter === t.id ? COLORS.walnut : COLORS.line}`, background: filter === t.id ? COLORS.walnut : "transparent", color: filter === t.id ? COLORS.canvas : COLORS.ink, fontFamily: "Archivo Variable", fontSize: 12, cursor: "pointer" }}>{t.label}</button>
         ))}
       </div>
 
@@ -1119,7 +1134,7 @@ export default function Manto() {
           <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
             {grouped.map(([club, clubItems]) => (
               <div key={club}>
-                <div style={{ fontFamily: "Fraunces Variable", fontWeight: 600, fontSize: 15, color: COLORS.walnut, marginBottom: 10 }}>{club} <span style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, fontWeight: 400 }}>· {clubItems.length}</span></div>
+                <div style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontWeight: 600, fontSize: 15, color: COLORS.walnut, marginBottom: 10 }}>{club} <span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, fontWeight: 400 }}>· {clubItems.length}</span></div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
                   {clubItems.map((item, idx) => <ItemCard key={item.id} item={item} index={idx} onClick={() => setFormModal({ mode: "edit", item })} onOpenCompeticao={(comp) => setCompeticaoModal({ comp, club: item.club })} onOpenArtilheiros={() => setArtilheirosModal({ artilheiros: item.artilheiros, club: item.club, primary: item.primary })} onQuickAction={() => setQuickActionItem({ item, mode: item.status === "possui" ? "rate" : "purchase" })} />)}
                 </div>
@@ -1133,7 +1148,7 @@ export default function Manto() {
         )}
       </div>
 
-      <button type="button" onClick={() => setFormModal({ mode: "add" })} style={{ position: "fixed", bottom: 24, right: 20, width: 52, height: 52, borderRadius: "50%", background: COLORS.walnut, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(35,31,27,0.25)", border: "none", cursor: "pointer" }}>
+      <button type="button" onClick={() => setFormModal({ mode: "add" })} style={{ position: "fixed", bottom: 24, right: 20, width: 52, height: 52, borderRadius: "50%", background: COLORS.walnut, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(0,0,0,0.72)", border: "none", cursor: "pointer" }}>
         <Plus size={24} color={COLORS.canvas} />
       </button>
 

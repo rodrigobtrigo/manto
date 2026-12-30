@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --canvas: #EAE3D3;
-  --card: #FAF8F2;
-  --ink: #231F1B;
-  --walnut: #5B3A29;
-  --brass: #B0854A;
-  --thread: #A63A32;
-  --pitch: #1F5C3F;
-  --line: #D8CDB4;
+  --canvas: #0D1410;
+  --card: #16201A;
+  --ink: #ECE9DF;
+  --walnut: #F2C230;
+  --brass: #8E9B93;
+  --thread: #E5533D;
+  --pitch: #4FB07A;
+  --line: #27342C;
 }
 
 @theme inline {
@@ -20,12 +20,12 @@
   --color-thread: var(--thread);
   --color-pitch: var(--pitch);
   --color-line: var(--line);
-  --font-serif: "Fraunces Variable", Georgia, serif;
-  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
 }
 
 body {
   background: var(--canvas);
   color: var(--ink);
-  font-family: "Inter Variable", system-ui, sans-serif;
+  font-family: "Archivo Variable", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
