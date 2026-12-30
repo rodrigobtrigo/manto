@@ -1,0 +1,1153 @@
+"use client";
+
+import { useState, useEffect, useMemo, useRef } from "react";
+import { Plus, X, Check, Search, Shirt, Sparkles, Camera, Loader2, TrendingUp, Star, Heart, ChevronDown, ChevronUp, Trash2, ArrowUpDown, Layers, Trophy, Target, UserCheck, ExternalLink } from "lucide-react";
+
+// ---------- design tokens ----------
+const COLORS = {
+  canvas: "#EAE3D3",
+  card: "#FAF8F2",
+  ink: "#231F1B",
+  walnut: "#5B3A29",
+  brass: "#B0854A",
+  brassLight: "#D8B888",
+  thread: "#A63A32",
+  pitch: "#1F5C3F",
+  line: "#D8CDB4",
+};
+
+const FONTS_CSS = ``;
+
+const TIPOS = [
+  { id: "titular", label: "Titular" },
+  { id: "reserva", label: "Reserva" },
+  { id: "terceiro", label: "Terceiro" },
+  { id: "retro", label: "Retrô" },
+  { id: "treino", label: "Treino" },
+  { id: "especial", label: "Especial" },
+];
+
+const AUTENTICIDADES = [
+  { id: "torcedor", label: "Torcedor" },
+  { id: "jogador", label: "Jogador" },
+  { id: "replica", label: "Réplica" },
+];
+
+const CODE_PREFIX = { titular: "TIT", reserva: "RES", terceiro: "TER", retro: "RET", treino: "TRE", especial: "ESP" };
+
+const FORNECEDORAS = [
+  "Nike", "Adidas", "Puma", "Kappa", "Umbro", "New Balance", "Le Coq Sportif",
+  "Errea", "Joma", "Hummel", "Under Armour", "Reebok", "Diadora", "Lotto",
+  "Macron", "Uhlsport", "Legea", "Mizuno", "Penalty", "Topper",
+];
+const CUSTOM_OPTION = "__custom__";
+
+const PRESET_COLORS = ["#231F1B", "#FAF8F2", "#A63A32", "#1E3A8A", "#0B7A3B", "#F2C230", "#3B5B7A", "#B0854A", "#7A6A53", "#C8102E"];
+
+const SORT_OPTIONS = [
+  { id: "recent", label: "Recentes" },
+  { id: "valorPago", label: "Valor pago" },
+  { id: "season", label: "Temporada" },
+  { id: "club", label: "Clube (A-Z)" },
+];
+
+const emptyCompeticao = () => ({ nome: "", contexto: "", colocacao: "", resumoIA: "", tabelaVizinhos: [] });
+const emptyArtilheiros = () => [];
+const emptyPersonalizacao = () => ({ numero: "", nome: "", jogadorConfirmadoPelaIA: "", ehVersaoJogador: false });
+
+// derives champion/relegated status straight from the colocação text — nothing to toggle manually
+function deriveCompStatus(colocacao) {
+  const lower = (colocacao || "").toLowerCase();
+  return {
+    campeao: lower.includes("campeã") || lower.includes("campea") || /\b1º\b|\b1o\b/.test(lower),
+    rebaixado: lower.includes("rebaixad"),
+  };
+}
+
+// ---------- seed data ----------
+const SEED_ITEMS = [
+  { id: "i1", name: "Monterrey · Titular", club: "CF Monterrey", season: "2023", country: "México", tipo: "titular", autenticidade: "torcedor", fornecedora: "Puma", primary: "#1E3A8A", colors: ["#1E3A8A", "#FAF8F2", "#231F1B"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
+  { id: "i2", name: "Seleção Brasileira · Titular", club: "Seleção Brasileira", season: "2022", country: "Brasil", tipo: "titular", autenticidade: "torcedor", fornecedora: "Nike", primary: "#F2C230", colors: ["#F2C230", "#0B7A3B", "#1E3A8A"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
+  { id: "i3", name: "Independiente · Titular", club: "Independiente", season: "2021", country: "Argentina", tipo: "titular", autenticidade: "torcedor", fornecedora: "Kappa", primary: "#C8102E", colors: ["#C8102E", "#FAF8F2"], tags: [], photoFront: null, photoBack: null, curiosidade: "", competicoes: [], artilheiros: emptyArtilheiros(), personalizacao: emptyPersonalizacao(), valueEstimate: "", valueNote: "", valorPago: "", conservacao: 0, gosto: 0, status: "possui" },
+];
+
+// ---------- fallback icon ----------
+function JerseyIcon({ primary = "#FAF8F2", size = 56 }) {
+  const stroke = contrastColor(primary);
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100">
+      <path d="M12,27 L30,9 Q50,22 70,9 L88,27 L77,47 L66,37 L66,93 L34,93 L34,37 L23,47 Z" fill={primary} stroke={stroke} strokeWidth={3.5} strokeLinejoin="round" />
+      <text x="50" y="70" textAnchor="middle" fontFamily="IBM Plex Mono" fontSize="26" fontWeight="600" fill={stroke}>10</text>
+    </svg>
+  );
+}
+
+function Thumb({ item, size = 56 }) {
+  if (item.photoFront) {
+    return (
+      <div style={{ width: size, height: size, borderRadius: 3, border: `1px solid ${COLORS.line}`, background: COLORS.canvas, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+        <img src={item.photoFront} alt={item.name} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }} />
+      </div>
+    );
+  }
+  return <JerseyIcon primary={item.primary} size={size} />;
+}
+
+function StarRating({ value = 0, onChange, size = 16, readOnly = false }) {
+  return (
+    <div style={{ display: "flex", gap: 3 }}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button type="button" key={n} disabled={readOnly} onClick={() => onChange?.(n === value ? 0 : n)} style={{ background: "none", border: "none", padding: 0, cursor: readOnly ? "default" : "pointer" }}>
+          <Star size={size} color={COLORS.brass} fill={n <= value ? COLORS.brass : "none"} strokeWidth={1.5} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ColorDots({ colors = [], size = 12 }) {
+  if (!colors.length) return null;
+  return <div style={{ display: "flex", gap: 3 }}>{colors.map((c, i) => <span key={c + i} style={{ width: size, height: size, borderRadius: "50%", background: c, border: `1px solid ${COLORS.line}`, display: "inline-block" }} />)}</div>;
+}
+
+// ---------- image resize ----------
+function resizeImageFile(file, maxDim = 600) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) { height = Math.round(height * (maxDim / width)); width = maxDim; }
+          else { width = Math.round(width * (maxDim / height)); height = maxDim; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+        resolve({ base64: dataUrl.split(",")[1], mediaType: "image/jpeg", previewUrl: dataUrl });
+      };
+      img.onerror = () => reject(new Error("Não foi possível ler a imagem."));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error("Não foi possível ler o arquivo."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function parseEstimateMidpoint(str) {
+  if (!str) return 0;
+  const nums = (str.match(/[\d.,]+/g) || []).map((n) => parseFloat(n.replace(/\./g, "").replace(",", "."))).filter((n) => !isNaN(n));
+  if (nums.length === 0) return 0;
+  if (nums.length === 1) return nums[0];
+  return (nums[0] + nums[1]) / 2;
+}
+
+// ---------- shared claude call ----------
+function getAccessCode() {
+  try {
+    let code = localStorage.getItem("manto:code");
+    if (!code) {
+      code = window.prompt("Código de acesso do manto (necessário só para usar a IA):") || "";
+      if (code) localStorage.setItem("manto:code", code);
+    }
+    return code;
+  } catch (e) { return ""; }
+}
+
+async function callClaude({ content, withSearch, _retryCount = 0 }) {
+  const response = await fetch("/api/ai", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-manto-code": getAccessCode() },
+    body: JSON.stringify({ content, withSearch: Boolean(withSearch) }),
+  });
+
+  if (!response.ok) {
+    const errBody = await response.text().catch(() => "");
+    let detail = "";
+    try { detail = JSON.parse(errBody)?.error?.message || errBody; } catch (e) { detail = errBody; }
+    if (response.status === 401) { try { localStorage.removeItem("manto:code"); } catch (e) {} }
+    const isTransient = /internal server error|overloaded|timeout/i.test(detail) || response.status >= 500;
+    if (isTransient && _retryCount < 2) {
+      await new Promise((r) => setTimeout(r, 1200 * (_retryCount + 1)));
+      return callClaude({ content, withSearch, _retryCount: _retryCount + 1 });
+    }
+    throw new Error(detail.slice(0, 200) || `HTTP ${response.status}`);
+  }
+  const data = await response.json();
+  const text = (data.content || []).map((b) => b.text || "").join("");
+  const clean = text.replace(/```json|```/g, "").trim();
+  const jsonMatch = clean.match(/\{[\s\S]*\}/);
+  return JSON.parse(jsonMatch ? jsonMatch[0] : clean);
+}
+
+const COMPETICOES_SCHEMA = `"competicoes": [{"nome": "nome da competição, ex: La Liga", "contexto": "divisão e país, ex: 1ª divisão · Espanha", "colocacao": "colocação final por extenso — para ligas: 'Campeão' ou 'Nº colocado', incluindo a palavra 'rebaixado' se caiu de divisão (ex: '18º colocado (rebaixado)'); para mata-mata: apenas a fase alcançada, ex: 'Campeão', 'Vice-campeão', 'Semifinalista', 'Quartas de final' — NUNCA adicione '(Eliminado)' depois da fase, isso já fica implícito", "resumoIA": "3-4 frases sobre a campanha do time nessa competição especificamente", "fonteUrl": "URL da página que você usou pra confirmar esses dados", "tabelaVizinhos": [{"pos": 11, "time": "nome", "pontos": 42}] (SÓ inclua times cuja posição exata você tem certeza pela pesquisa; senão deixe []; máximo 5 times ao redor da posição do time analisado)}] — inclua um item pra CADA competição relevante que o time disputou naquela temporada, não invente competições que não disputou`;
+
+const ARTILHEIROS_SCHEMA = `"artilheiros": [{"jogador": "nome do jogador", "gols": "APENAS o número de gols marcados naquela temporada por aquele time, sem parênteses nem texto adicional — ex: '18', nunca '9 (18 em todas as competições)'", "numero": "número da camisa que ele usava naquela temporada, se a pesquisa confirmar", "fotoUrl": "URL direta de uma foto real do jogador (prefira Wikipedia/Wikimedia Commons), deixe vazio se não encontrar uma URL confiável", "fonteUrl": "URL da página que confirma os gols desse jogador nessa temporada"}] (do 1º ao 3º artilheiro do time naquela temporada — só inclua um jogador na lista se você tiver certeza do nome E do número de gols dele; se não tiver os dois, não inclua esse jogador de jeito nenhum, mesmo que isso resulte em uma lista com menos de 3 nomes)`;
+
+const RESULT_SCHEMA = `{"country": "país do clube ou seleção", "fornecedora": "nome da marca fabricante mais provável", "curiosidade": "2-3 frases sobre a inspiração ou história por trás do design dessa camisa específica, se encontrar", ${COMPETICOES_SCHEMA}, ${ARTILHEIROS_SCHEMA}, "valueEstimate": "faixa de valor estimada em reais para uma camisa usada em bom estado, ex: R$ 150–300", "valueNote": "uma frase curta sobre o que mais influencia esse valor", "valueSourceUrl": "URL de um anúncio/site real que embasou essa estimativa, se houver"}`;
+
+function normalizeResult(parsed) {
+  return {
+    club: parsed.club || "",
+    season: parsed.season || "",
+    country: parsed.country || "",
+    tipo: TIPOS.some((t) => t.id === parsed.tipo) ? parsed.tipo : undefined,
+    fornecedora: parsed.fornecedora || "",
+    primary: /^#[0-9A-Fa-f]{6}$/.test(parsed.primary || "") ? parsed.primary : undefined,
+    colors: Array.isArray(parsed.colors) ? parsed.colors.filter((c) => /^#[0-9A-Fa-f]{6}$/.test(c)) : undefined,
+    curiosidade: parsed.curiosidade || "",
+    competicoes: Array.isArray(parsed.competicoes) ? parsed.competicoes.map((c) => ({
+      nome: c.nome || "", contexto: c.contexto || "", colocacao: c.colocacao || "", resumoIA: c.resumoIA || "",
+      fonteUrl: /^https?:\/\//.test(c.fonteUrl || "") ? c.fonteUrl : "",
+      tabelaVizinhos: Array.isArray(c.tabelaVizinhos) ? c.tabelaVizinhos : [],
+    })) : [],
+    artilheiros: Array.isArray(parsed.artilheiros) ? parsed.artilheiros.slice(0, 3).map((a) => ({
+      jogador: a.jogador || "", gols: a.gols || "", numero: a.numero || "",
+      fotoUrl: /^https?:\/\//.test(a.fotoUrl || "") ? a.fotoUrl : "",
+      fonteUrl: /^https?:\/\//.test(a.fonteUrl || "") ? a.fonteUrl : "",
+    })) : [],
+    valueEstimate: parsed.valueEstimate || "",
+    valueNote: parsed.valueNote || "",
+    valueSourceUrl: /^https?:\/\//.test(parsed.valueSourceUrl || "") ? parsed.valueSourceUrl : "",
+  };
+}
+
+// ---------- AI path 1: photo(s) + web search (depends on image support currently unstable) ----------
+async function identifyAndResearchJersey({ frontBase64, frontMediaType, backBase64, backMediaType }) {
+  const tipoList = TIPOS.map((t) => t.id).join(", ");
+  const instructions = `Você é um especialista em camisas de futebol colecionáveis. Analise a(s) imagem(ns) da camisa e pesquise na web pra complementar o que não der pra saber só olhando. ${backBase64 ? "A segunda imagem mostra as costas — se houver nome e número, catalogue em personalizacao e tente confirmar se corresponde a um jogador real que usou esse número naquele time naquela temporada (pesquise antes de confirmar)." : ""} Responda SOMENTE com um JSON válido, sem markdown, sem texto antes ou depois, exatamente neste formato:
+
+{"club": "nome do clube ou seleção", "season": "temporada, ex: 2022 ou 2013/14", "tipo": "uma destas opções exatas: ${tipoList}", "primary": "#hexcolor da cor predominante", "colors": ["#hex1","#hex2","#hex3"] (TODAS as cores visíveis), "personalizacao": {"numero": "número visível nas costas, se houver", "nome": "nome visível nas costas, se houver", "jogadorConfirmadoPelaIA": "nome do jogador que realmente usou esse número naquele time/temporada, SE a pesquisa confirmar; deixe vazio se não confirmar ou se o nome visível claramente não é de um jogador (ex: nome de torcedor)"}, ${RESULT_SCHEMA.slice(1)}
+
+Regras: se não conseguir identificar o clube com confiança, retorne "club": "" e preencha o resto com base no que é visível. Nunca invente competições, colocações, tabelas ou confirmações de jogador — na dúvida, deixe vazio.`;
+
+  const content = [
+    { type: "image", source: { type: "base64", media_type: frontMediaType, data: frontBase64 } },
+  ];
+  if (backBase64) content.push({ type: "image", source: { type: "base64", media_type: backMediaType, data: backBase64 } });
+  content.push({ type: "text", text: instructions });
+
+  const parsed = await callClaude({ content, withSearch: true });
+  const normalized = normalizeResult(parsed);
+  normalized.personalizacao = {
+    numero: parsed.personalizacao?.numero || "",
+    nome: parsed.personalizacao?.nome || "",
+    jogadorConfirmadoPelaIA: parsed.personalizacao?.jogadorConfirmadoPelaIA || "",
+    ehVersaoJogador: Boolean(parsed.personalizacao?.jogadorConfirmadoPelaIA),
+  };
+  return normalized;
+}
+
+// ---------- AI path 2: text only (club + season) — works, no image needed ----------
+async function researchJerseyByText({ club, season, tipo }) {
+  const tipoLabel = TIPOS.find((t) => t.id === tipo)?.label || tipo;
+  const instructions = `Você é um especialista em camisas de futebol colecionáveis. Pesquise na web informações sobre esta camisa: Clube/Seleção: ${club}, Temporada: ${season}, Modelo: ${tipoLabel}.
+
+Responda SOMENTE com um JSON válido, sem markdown, sem texto antes ou depois, exatamente neste formato:
+${RESULT_SCHEMA}
+
+Nunca invente competições, colocações ou tabelas — se não tiver certeza de um dado, deixe o campo vazio ou a lista vazia em vez de arriscar um número errado.`;
+  return normalizeResult(await callClaude({ content: instructions, withSearch: true }));
+}
+
+// ---------- AI: verify if a shirt number really belonged to a player that season (text only, works) ----------
+async function verifyPlayerNumber({ club, season, numero }) {
+  const instructions = `Pesquise na web: no time/seleção "${club}", na temporada ${season}, quem usou a camisa número ${numero}? Responda SOMENTE com um JSON válido, sem markdown, exatamente neste formato:
+{"jogador": "nome do jogador que usou esse número naquela temporada, ou vazio se não encontrar com confiança", "confiante": true ou false}
+Se não tiver certeza real, deixe "jogador" vazio e "confiante": false — não invente.`;
+  return callClaude({ content: instructions, withSearch: true });
+}
+
+// ---------- shared ui bits ----------
+const inputStyle = { width: "100%", padding: "10px 12px", borderRadius: 3, border: `1px solid ${COLORS.line}`, background: COLORS.card, fontFamily: "Inter Variable", fontSize: 14, color: COLORS.ink, outline: "none" };
+const textareaStyle = { ...inputStyle, resize: "vertical", lineHeight: 1.5 };
+const tagButtonStyle = { padding: "6px 10px", borderRadius: 3, border: `1px solid ${COLORS.line}`, fontFamily: "IBM Plex Mono", fontSize: 11, cursor: "pointer" };
+const selectStyle = { ...inputStyle, appearance: "auto" };
+
+function Field({ label, children, style }) {
+  return (
+    <div style={{ marginBottom: 14, ...style }}>
+      <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, letterSpacing: "0.06em", color: COLORS.brass, marginBottom: 6, textTransform: "uppercase" }}>{label}</div>
+      {children}
+    </div>
+  );
+}
+
+// ---------- color pickers (hex text input instead of native <input type=color>, which doesn't reliably open inside the sandboxed preview) ----------
+function HexAdder({ onAdd }) {
+  const [hex, setHex] = useState("");
+  const valid = /^#?[0-9A-Fa-f]{6}$/.test(hex);
+  function commit() {
+    if (!valid) return;
+    const normalized = hex.startsWith("#") ? hex : `#${hex}`;
+    onAdd(normalized);
+    setHex("");
+  }
+  return (
+    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+      <input value={hex} onChange={(e) => setHex(e.target.value)} placeholder="#RRGGBB" style={{ ...inputStyle, width: 100, padding: "6px 8px", fontFamily: "IBM Plex Mono", fontSize: 12 }} />
+      <button type="button" onClick={commit} disabled={!valid} style={{ ...tagButtonStyle, background: valid ? COLORS.walnut : COLORS.line, color: valid ? COLORS.canvas : COLORS.brass }}>adicionar</button>
+    </div>
+  );
+}
+
+function SingleColorPicker({ value, onChange }) {
+  return (
+    <div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 8 }}>
+        {PRESET_COLORS.map((c) => (
+          <button type="button" key={c} onClick={() => onChange(c)} style={{ width: 24, height: 24, borderRadius: "50%", background: c, border: value === c ? `2px solid ${COLORS.walnut}` : `1px solid ${COLORS.line}`, cursor: "pointer" }} />
+        ))}
+        <div style={{ width: 24, height: 24, borderRadius: "50%", background: value, border: `2px solid ${COLORS.ink}` }} title="cor atual" />
+      </div>
+      <HexAdder onAdd={onChange} />
+    </div>
+  );
+}
+
+function MultiColorPicker({ colors = [], onChange }) {
+  function addColor(hex) { if (!colors.includes(hex)) onChange([...colors, hex]); }
+  function removeColor(hex) { onChange(colors.filter((c) => c !== hex)); }
+  return (
+    <div>
+      {colors.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+          {colors.map((c) => (
+            <div key={c} style={{ display: "flex", alignItems: "center", gap: 4, background: COLORS.canvas, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "3px 6px 3px 3px" }}>
+              <span style={{ width: 16, height: 16, borderRadius: "50%", background: c, border: `1px solid ${COLORS.line}`, display: "inline-block" }} />
+              <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.ink }}>{c}</span>
+              <button type="button" onClick={() => removeColor(c)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: COLORS.thread, display: "flex" }}><X size={10} /></button>
+            </div>
+          ))}
+        </div>
+      )}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 8 }}>
+        {PRESET_COLORS.filter((c) => !colors.includes(c)).map((c) => (
+          <button type="button" key={c} onClick={() => addColor(c)} style={{ width: 22, height: 22, borderRadius: "50%", background: c, border: `1px solid ${COLORS.line}`, cursor: "pointer" }} />
+        ))}
+      </div>
+      <HexAdder onAdd={addColor} />
+    </div>
+  );
+}
+
+// ---------- fornecedora select with "add new brand" option ----------
+function FornecedoraSelect({ value, onChange }) {
+  const isKnown = FORNECEDORAS.includes(value);
+  const [customMode, setCustomMode] = useState(value && !isKnown);
+  const [customValue, setCustomValue] = useState(isKnown ? "" : value);
+
+  function handleSelect(e) {
+    if (e.target.value === CUSTOM_OPTION) {
+      setCustomMode(true);
+      setCustomValue("");
+      onChange("");
+    } else {
+      setCustomMode(false);
+      onChange(e.target.value);
+    }
+  }
+
+  return (
+    <div>
+      <select value={customMode ? CUSTOM_OPTION : value} onChange={handleSelect} style={selectStyle}>
+        <option value="">Selecione...</option>
+        {FORNECEDORAS.map((f) => <option key={f} value={f}>{f}</option>)}
+        <option value={CUSTOM_OPTION}>+ Adicionar marca nova...</option>
+      </select>
+      {customMode && (
+        <input
+          value={customValue}
+          onChange={(e) => { setCustomValue(e.target.value); onChange(e.target.value); }}
+          placeholder="Nome da marca"
+          style={{ ...inputStyle, marginTop: 8 }}
+          autoFocus
+        />
+      )}
+    </div>
+  );
+}
+
+// ---------- competition badge (block style: name on top, status below — matches the grid mockup) ----------
+function CompeticaoBadge({ comp, onClick }) {
+  const { campeao, rebaixado } = deriveCompStatus(comp.colocacao);
+  const color = rebaixado ? COLORS.thread : campeao ? COLORS.pitch : COLORS.ink;
+  return (
+    <button type="button" onClick={onClick} style={{ display: "flex", flexDirection: "column", gap: 3, padding: "8px 10px", borderRadius: 4, border: `1px solid ${COLORS.line}`, background: COLORS.canvas, cursor: "pointer", textAlign: "left", width: "100%" }}>
+      <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, letterSpacing: "0.03em", color: COLORS.brass, fontWeight: 600, textTransform: "uppercase" }}>{comp.nome}</span>
+      <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "IBM Plex Mono", fontSize: 11, color, fontWeight: 700, textTransform: "uppercase" }}>
+        {campeao && <Trophy size={12} color={COLORS.pitch} />}
+        {campeao ? "Campeão" : (comp.colocacao || "—")}
+      </span>
+    </button>
+  );
+}
+
+function contrastColor(hex) {
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hex || "")) return COLORS.ink;
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6 ? COLORS.ink : COLORS.canvas;
+}
+
+// wide back-view tee silhouette, shared by the fallback thumb and player avatar
+function JerseySilhouette({ fill, stroke, numero, size }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100">
+      <path d="M12,27 L30,9 Q50,22 70,9 L88,27 L77,47 L66,37 L66,93 L34,93 L34,37 L23,47 Z" fill={fill} stroke={stroke} strokeWidth={3.5} strokeLinejoin="round" />
+      {numero && <text x="50" y="70" textAnchor="middle" fontFamily="IBM Plex Mono" fontSize="34" fontWeight="700" fill={stroke}>{numero}</text>}
+    </svg>
+  );
+}
+
+// ---------- top scorers detail modal ----------
+function PlayerAvatar({ url, numero, primary, size = 60 }) {
+  const [errored, setErrored] = useState(false);
+  const showPhoto = url && !errored;
+  const fill = /^#[0-9A-Fa-f]{6}$/.test(primary || "") ? primary : COLORS.brass;
+  const stroke = contrastColor(fill);
+
+  if (showPhoto) {
+    return (
+      <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
+        <img src={url} alt="" onError={() => setErrored(true)} style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", border: `1px solid ${COLORS.line}`, display: "block" }} />
+        {numero && (
+          <div style={{ position: "absolute", bottom: -2, right: -2, background: COLORS.walnut, color: COLORS.canvas, borderRadius: "50%", width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "IBM Plex Mono", fontSize: 10, fontWeight: 700, border: `1.5px solid ${COLORS.canvas}` }}>
+            {numero}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ width: size, height: size, borderRadius: "50%", background: COLORS.line, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
+      <JerseySilhouette fill={fill} stroke={stroke} numero={numero} size={size * 0.96} />
+    </div>
+  );
+}
+
+function ArtilheirosDetailModal({ artilheiros, club, primary, onClose }) {
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(35,31,27,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 20 }} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.canvas, borderRadius: 6, padding: 20, maxWidth: 420, width: "100%", maxHeight: "85vh", overflowY: "auto", borderTop: `3px solid ${COLORS.thread}` }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
+          <div>
+            <div style={{ fontFamily: "Fraunces Variable", fontWeight: 600, fontSize: 18, color: COLORS.ink }}>Artilheiros</div>
+            <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, marginTop: 2 }}>{club}</div>
+          </div>
+          <button onClick={onClose}><X size={18} color={COLORS.ink} /></button>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {artilheiros.map((a, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 4px", borderBottom: i < artilheiros.length - 1 ? `1px solid ${COLORS.line}` : "none" }}>
+              <div style={{ fontFamily: "Fraunces Variable", fontWeight: 700, fontSize: 18, color: COLORS.brass, width: 20 }}>{i + 1}º</div>
+              <PlayerAvatar url={a.fotoUrl} numero={a.numero} primary={primary} size={62} />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontFamily: "Inter Variable", fontSize: 13, fontWeight: 600, color: COLORS.ink }}>{a.jogador}</div>
+                <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass }}>{a.gols ? `${a.gols} gols` : "gols não confirmados"}</div>
+                {a.fonteUrl && (
+                  <a href={a.fonteUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 3, marginTop: 3, fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.pitch, textDecoration: "underline" }}>
+                    <ExternalLink size={9} /> fonte
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 14, fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, fontStyle: "italic" }}>Dado gerado por IA a partir de busca na web — pode conter imprecisões.</div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- competition detail modal ----------
+function CompeticaoDetailModal({ comp, club, onClose }) {
+  const { campeao, rebaixado } = deriveCompStatus(comp.colocacao);
+  const color = rebaixado ? COLORS.thread : campeao ? COLORS.pitch : COLORS.ink;
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(35,31,27,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 20 }} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.canvas, borderRadius: 6, padding: 20, maxWidth: 420, width: "100%", maxHeight: "85vh", overflowY: "auto", borderTop: `3px solid ${color}` }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 }}>
+          <div>
+            <div style={{ fontFamily: "Fraunces Variable", fontWeight: 600, fontSize: 18, color: COLORS.ink }}>{comp.nome}</div>
+            {comp.contexto && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, marginTop: 2 }}>{comp.contexto}</div>}
+          </div>
+          <button onClick={onClose}><X size={18} color={COLORS.ink} /></button>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12, marginBottom: 16 }}>
+          {campeao && <Trophy size={16} color={COLORS.pitch} />}
+          <span style={{ fontFamily: "IBM Plex Mono", fontSize: 13, fontWeight: 600, color }}>{club} — {campeao ? "Campeão" : (comp.colocacao || "colocação não informada")}</span>
+        </div>
+
+        {comp.tabelaVizinhos?.length > 0 && (
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, marginBottom: 6, textTransform: "uppercase" }}>Tabela — times próximos</div>
+            <div style={{ border: `1px solid ${COLORS.line}`, borderRadius: 4, overflow: "hidden" }}>
+              {comp.tabelaVizinhos.map((row, i) => (
+                <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 10px", background: row.time === club ? COLORS.brassLight : i % 2 ? COLORS.card : COLORS.canvas, fontFamily: "IBM Plex Mono", fontSize: 11 }}>
+                  <span>{row.pos}º {row.time}</span>
+                  {row.pontos && <span>{row.pontos} pts</span>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {comp.resumoIA ? <div style={{ fontFamily: "Inter Variable", fontSize: 13, color: COLORS.ink, lineHeight: 1.6 }}>{comp.resumoIA}</div> : <div style={{ fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.brass }}>Sem resumo cadastrado pra essa competição ainda.</div>}
+
+        {comp.fonteUrl && (
+          <a href={comp.fonteUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 12, fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.pitch, textDecoration: "underline" }}>
+            <ExternalLink size={11} /> ver fonte
+          </a>
+        )}
+        <div style={{ marginTop: 12, fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, fontStyle: "italic" }}>Dado gerado por IA a partir de busca na web — pode conter imprecisões.</div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- read-only performance preview (facts tied to club+season, not manually edited) ----------
+function DesempenhoPreview({ competicoes, artilheiros, onOpenCompeticao, onOpenArtilheiros }) {
+  const hasData = competicoes?.length > 0 || artilheiros?.length > 0;
+  if (!hasData) {
+    return <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, fontStyle: "italic" }}>Nenhum dado ainda — use "Buscar" ou "Identificar pela foto" acima. Isso vem da pesquisa, não é preenchido à mão.</div>;
+  }
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+      {competicoes.map((comp, i) => <CompeticaoBadge key={i} comp={comp} onClick={() => onOpenCompeticao(comp)} />)}
+      {artilheiros?.length > 0 && (
+        <button type="button" onClick={onOpenArtilheiros} style={{ display: "flex", flexDirection: "column", gap: 3, padding: "8px 10px", borderRadius: 4, border: `1px solid ${COLORS.line}`, background: COLORS.canvas, cursor: "pointer", textAlign: "left" }}>
+          <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, letterSpacing: "0.03em", color: COLORS.brass, fontWeight: 600, textTransform: "uppercase" }}>Artilheiro</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.thread, fontWeight: 700 }}>
+            <Target size={12} color={COLORS.thread} /> {artilheiros[0].jogador}{artilheiros[0].gols ? ` (${artilheiros[0].gols})` : ""}
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ---------- item card ----------
+function ItemCard({ item, index, onClick, onOpenCompeticao, onOpenArtilheiros, onQuickAction }) {
+  const [showCuriosidade, setShowCuriosidade] = useState(false);
+  const code = `${CODE_PREFIX[item.tipo]}-${String(index + 1).padStart(3, "0")}`;
+  const artilheiros = item.artilheiros;
+  const p = item.personalizacao;
+
+  return (
+    <div style={{ background: COLORS.card, border: `1.5px solid ${COLORS.line}`, borderRadius: 3, padding: 12, position: "relative" }}>
+      {item.status === "interesse" && (
+        <div style={{ position: "absolute", top: 8, right: 8, background: COLORS.thread, borderRadius: "50%", width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Heart size={11} color={COLORS.canvas} fill={COLORS.canvas} />
+        </div>
+      )}
+      <button type="button" onClick={onClick} style={{ display: "flex", justifyContent: "center", paddingBottom: 8, width: "100%", background: "none", border: "none", cursor: "pointer" }}>
+        <Thumb item={item} size={100} />
+      </button>
+      <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, letterSpacing: "0.06em", color: COLORS.brass, marginBottom: 3 }}>
+        {code} {item.season && `· ${item.season}`} {item.fornecedora && `· ${item.fornecedora}`} {item.autenticidade && `· ${AUTENTICIDADES.find((a) => a.id === item.autenticidade)?.label}`}
+      </div>
+      <button type="button" onClick={onClick} style={{ fontFamily: "Inter Variable", fontSize: 13, fontWeight: 500, color: COLORS.ink, lineHeight: 1.25, background: "none", border: "none", padding: 0, textAlign: "left", cursor: "pointer" }}>{item.name}</button>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+        {item.country && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass }}>{item.country}</div>}
+        <ColorDots colors={item.colors} />
+      </div>
+
+      {(item.autografada || item.usadaEmJogo) && (
+        <div style={{ display: "flex", gap: 5, marginTop: 6, flexWrap: "wrap" }}>
+          {item.autografada && <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, padding: "2px 7px", borderRadius: 10, background: COLORS.walnut, color: COLORS.canvas }}>autografada</span>}
+          {item.usadaEmJogo && <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, padding: "2px 7px", borderRadius: 10, background: COLORS.walnut, color: COLORS.canvas }}>usada em jogo</span>}
+        </div>
+      )}
+
+      {p?.numero && (
+        <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 6, fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.ink }}>
+          <UserCheck size={11} color={p.ehVersaoJogador ? COLORS.pitch : COLORS.brass} />
+          nº {p.numero}{p.nome ? ` — ${p.nome}` : ""} {p.ehVersaoJogador && <span style={{ color: COLORS.pitch, fontWeight: 600 }}>· jogador confirmado</span>}
+        </div>
+      )}
+
+      {(item.valorPago || item.valueEstimate) && (
+        <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 2 }}>
+          {item.valorPago && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass }}>pago: R$ {item.valorPago}</div>}
+          {item.valueEstimate && <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.pitch }}><TrendingUp size={11} /> {item.valueEstimate}</div>}
+        </div>
+      )}
+
+      {(item.conservacao > 0 || item.gosto > 0) && (
+        <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
+          {item.conservacao > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, width: 58 }}>estado</span><StarRating value={item.conservacao} size={11} readOnly /></div>}
+          {item.gosto > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, width: 58 }}>gosto</span><StarRating value={item.gosto} size={11} readOnly /></div>}
+        </div>
+      )}
+
+      {(item.competicoes?.length > 0 || artilheiros?.length > 0) && (
+        <div style={{ marginTop: 10 }}>
+          <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, letterSpacing: "0.05em", color: COLORS.brass, textTransform: "uppercase", marginBottom: 5 }}>Desempenho da temporada</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+            {item.competicoes?.map((comp, i) => <CompeticaoBadge key={i} comp={comp} onClick={() => onOpenCompeticao(comp)} />)}
+            {artilheiros?.length > 0 && (
+              <button type="button" onClick={onOpenArtilheiros} style={{ display: "flex", flexDirection: "column", gap: 3, padding: "8px 10px", borderRadius: 4, border: `1px solid ${COLORS.line}`, background: COLORS.canvas, cursor: "pointer", textAlign: "left" }}>
+                <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, letterSpacing: "0.03em", color: COLORS.brass, fontWeight: 600, textTransform: "uppercase" }}>Artilheiro</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.thread, fontWeight: 700 }}>
+                  <Target size={12} color={COLORS.thread} /> {artilheiros[0].jogador}{artilheiros[0].gols ? ` (${artilheiros[0].gols})` : ""}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {item.curiosidade && (
+        <>
+          <button type="button" onClick={() => setShowCuriosidade((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 8, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.walnut }}>
+            {showCuriosidade ? <ChevronUp size={12} /> : <ChevronDown size={12} />} curiosidade
+          </button>
+          {showCuriosidade && <div style={{ marginTop: 6, fontFamily: "Inter Variable", fontSize: 12, color: COLORS.ink, lineHeight: 1.5 }}>{item.curiosidade}</div>}
+        </>
+      )}
+
+      <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
+        <button type="button" onClick={onClick} style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>editar</button>
+        {item.status === "possui" ? (
+          <button type="button" onClick={onQuickAction} style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>avaliar</button>
+        ) : (
+          <button type="button" onClick={onQuickAction} style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.pitch, fontWeight: 600, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}>comprei essa</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- lightweight quick-action modal: buy from wishlist, or re-rate without opening the full form ----------
+function QuickActionModal({ item, mode, onClose, onSave }) {
+  const [valorPago, setValorPago] = useState(item.valorPago || "");
+  const [conservacao, setConservacao] = useState(item.conservacao || 0);
+  const [gosto, setGosto] = useState(item.gosto || 0);
+  const isPurchase = mode === "purchase";
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(35,31,27,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 55, padding: 20 }} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.canvas, borderRadius: 6, padding: 20, maxWidth: 380, width: "100%", borderTop: `3px solid ${isPurchase ? COLORS.pitch : COLORS.walnut}` }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+          <div style={{ fontFamily: "Fraunces Variable", fontWeight: 600, fontSize: 17, color: COLORS.ink }}>{isPurchase ? "Comprei essa camisa" : "Avaliar"}</div>
+          <button onClick={onClose}><X size={18} color={COLORS.ink} /></button>
+        </div>
+        <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, marginBottom: 16 }}>{item.name}</div>
+
+        <Field label="Valor pago (opcional)">
+          <input value={valorPago} onChange={(e) => setValorPago(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="ex.: 250" style={inputStyle} inputMode="decimal" autoFocus={isPurchase} />
+        </Field>
+        <Field label="Estado de conservação"><StarRating value={conservacao} onChange={setConservacao} size={22} /></Field>
+        <Field label="Gosto pessoal"><StarRating value={gosto} onChange={setGosto} size={22} /></Field>
+
+        <button
+          type="button"
+          onClick={() => onSave({ ...item, valorPago: valorPago.trim(), conservacao, gosto, status: "possui" })}
+          style={{ width: "100%", padding: "12px 0", borderRadius: 3, background: isPurchase ? COLORS.pitch : COLORS.walnut, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13.5, cursor: "pointer" }}
+        >
+          {isPurchase ? "Mover pra minha coleção" : "Salvar avaliação"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ text }) {
+  return <div style={{ textAlign: "center", padding: "50px 20px", fontFamily: "IBM Plex Mono", fontSize: 12, color: COLORS.brass, border: `1px dashed ${COLORS.line}`, borderRadius: 4 }}>{text}</div>;
+}
+
+// ---------- jersey form modal (add + edit) ----------
+function ItemFormModal({ item, onClose, onSave, onDelete }) {
+  const isEdit = Boolean(item);
+  const [name, setName] = useState(item?.name || "");
+  const [club, setClub] = useState(item?.club || "");
+  const [season, setSeason] = useState(item?.season || "");
+  const [country, setCountry] = useState(item?.country || "");
+  const [tipo, setTipo] = useState(item?.tipo || "titular");
+  const [autenticidade, setAutenticidade] = useState(item?.autenticidade || "torcedor");
+  const [fornecedora, setFornecedora] = useState(item?.fornecedora || "");
+  const [primary, setPrimary] = useState(item?.primary || "#FAF8F2");
+  const [colors, setColors] = useState(item?.colors || []);
+  const [tagsInput, setTagsInput] = useState((item?.tags || []).join(", "));
+  const [autografada, setAutografada] = useState(item?.autografada || false);
+  const [usadaEmJogo, setUsadaEmJogo] = useState(item?.usadaEmJogo || false);
+  const [curiosidade, setCuriosidade] = useState(item?.curiosidade || "");
+  const [competicoes, setCompeticoes] = useState(item?.competicoes || []);
+  const [artilheiros, setArtilheiros] = useState(item?.artilheiros || emptyArtilheiros());
+  const [personalizacao, setPersonalizacao] = useState(item?.personalizacao || emptyPersonalizacao());
+  const [valueEstimate, setValueEstimate] = useState(item?.valueEstimate || "");
+  const [valueNote, setValueNote] = useState(item?.valueNote || "");
+  const [valueSourceUrl, setValueSourceUrl] = useState(item?.valueSourceUrl || "");
+  const [valorPago, setValorPago] = useState(item?.valorPago || "");
+  const [conservacao, setConservacao] = useState(item?.conservacao || 0);
+  const [gosto, setGosto] = useState(item?.gosto || 0);
+  const [status, setStatus] = useState(item?.status || "possui");
+
+  const [photoFront, setPhotoFront] = useState(item?.photoFront ? { previewUrl: item.photoFront } : null);
+  const [photoBack, setPhotoBack] = useState(item?.photoBack ? { previewUrl: item.photoBack } : null);
+  const [newFrontData, setNewFrontData] = useState(null);
+  const [newBackData, setNewBackData] = useState(null);
+  const frontInputRef = useRef(null);
+  const backInputRef = useRef(null);
+
+  const [identifying, setIdentifying] = useState(false);
+  const [identifyError, setIdentifyError] = useState("");
+  const [identified, setIdentified] = useState(false);
+
+  const [researching, setResearching] = useState(false);
+  const [researchError, setResearchError] = useState("");
+  const [researched, setResearched] = useState(false);
+
+  const [verifying, setVerifying] = useState(false);
+  const [verifyNote, setVerifyNote] = useState("");
+
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [previewComp, setPreviewComp] = useState(null);
+  const [showArtilheirosModal, setShowArtilheirosModal] = useState(false);
+
+  const canSave = name.trim().length > 0 || club.trim().length > 0;
+  const canResearch = club.trim().length > 0 && season.trim().length > 0 && !researching;
+  const canVerify = club.trim().length > 0 && season.trim().length > 0 && personalizacao.numero.trim().length > 0 && !verifying;
+
+  async function handleFrontChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const resized = await resizeImageFile(file);
+      setPhotoFront(resized);
+      setNewFrontData({ base64: resized.base64, mediaType: resized.mediaType });
+      setIdentifyError("");
+    } catch (err) { setIdentifyError("Não foi possível processar essa imagem."); }
+  }
+
+  async function handleBackChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const resized = await resizeImageFile(file);
+      setPhotoBack(resized);
+      setNewBackData({ base64: resized.base64, mediaType: resized.mediaType });
+    } catch (err) { /* silencioso */ }
+  }
+
+  function applyResult(r) {
+    if (r.club) setClub(r.club);
+    if (r.season) setSeason(r.season);
+    if (r.country) setCountry(r.country);
+    if (r.tipo) setTipo(r.tipo);
+    if (r.fornecedora) setFornecedora(r.fornecedora);
+    if (r.primary) setPrimary(r.primary);
+    if (r.colors?.length) setColors(r.colors);
+    setCuriosidade(r.curiosidade || "");
+    setCompeticoes(r.competicoes || []);
+    setArtilheiros(r.artilheiros || emptyArtilheiros());
+    if (r.personalizacao) setPersonalizacao(r.personalizacao);
+    setValueEstimate(r.valueEstimate || "");
+    setValueNote(r.valueNote || "");
+    setValueSourceUrl(r.valueSourceUrl || "");
+    if (r.club) {
+      const tipoLabel = TIPOS.find((t) => t.id === (r.tipo || tipo))?.label || "";
+      setName(`${r.club} · ${tipoLabel}`);
+    }
+  }
+
+  async function handleIdentify() {
+    if (!newFrontData) return;
+    setIdentifying(true);
+    setIdentifyError("");
+    try {
+      const r = await identifyAndResearchJersey({ frontBase64: newFrontData.base64, frontMediaType: newFrontData.mediaType, backBase64: newBackData?.base64, backMediaType: newBackData?.mediaType });
+      applyResult(r);
+      setIdentified(true);
+    } catch (err) {
+      setIdentifyError(`Identificação por foto indisponível agora (${err.message}). Use a busca por texto abaixo.`);
+    } finally { setIdentifying(false); }
+  }
+
+  async function handleResearch() {
+    setResearching(true);
+    setResearchError("");
+    try {
+      const r = await researchJerseyByText({ club: club.trim(), season: season.trim(), tipo });
+      applyResult({ ...r, club: club.trim(), season: season.trim() });
+      setResearched(true);
+    } catch (err) {
+      setResearchError(`Não consegui buscar agora: ${err.message}. Pode preencher à mão.`);
+    } finally { setResearching(false); }
+  }
+
+  async function handleVerifyPlayer() {
+    setVerifying(true);
+    setVerifyNote("");
+    try {
+      const r = await verifyPlayerNumber({ club: club.trim(), season: season.trim(), numero: personalizacao.numero.trim() });
+      if (r.confiante && r.jogador) {
+        const matches = personalizacao.nome && r.jogador.toLowerCase().includes(personalizacao.nome.toLowerCase().split(" ")[0]);
+        setPersonalizacao((p) => ({ ...p, jogadorConfirmadoPelaIA: r.jogador, ehVersaoJogador: true }));
+        setVerifyNote(matches ? `Confirmado: nº ${personalizacao.numero} era mesmo de ${r.jogador} nessa temporada.` : `Nessa temporada, o nº ${personalizacao.numero} era de ${r.jogador}. Se o nome na camisa é outro, pode ser uma personalização pessoal.`);
+      } else {
+        setVerifyNote("Não consegui confirmar um jogador real com esse número — provavelmente é uma personalização pessoal.");
+      }
+    } catch (err) {
+      setVerifyNote(`Não consegui verificar agora: ${err.message}`);
+    } finally { setVerifying(false); }
+  }
+
+  function buildItem() {
+    return {
+      id: item?.id || `i${Date.now()}`,
+      name: name.trim() || `${club.trim()} · ${TIPOS.find((t) => t.id === tipo)?.label}`,
+      club: club.trim(), season: season.trim(), country: country.trim(), tipo, autenticidade, fornecedora,
+      primary, colors,
+      tags: tagsInput.split(",").map((t) => t.trim()).filter(Boolean),
+      autografada, usadaEmJogo,
+      photoFront: photoFront?.previewUrl || null,
+      photoBack: photoBack?.previewUrl || null,
+      curiosidade, competicoes, artilheiros, personalizacao,
+      valueEstimate, valueNote, valueSourceUrl,
+      valorPago: valorPago.trim(), conservacao, gosto, status,
+    };
+  }
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(35,31,27,0.55)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.canvas, width: "100%", maxWidth: 480, borderRadius: "10px 10px 0 0", padding: "20px 20px 28px", maxHeight: "92vh", overflowY: "auto", borderTop: `3px solid ${COLORS.walnut}` }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <div style={{ fontFamily: "Fraunces Variable", fontSize: 20, fontWeight: 600, color: COLORS.ink }}>{isEdit ? "Editar camisa" : "Nova camisa"}</div>
+          <button onClick={onClose}><X size={20} color={COLORS.ink} /></button>
+        </div>
+
+        <div style={{ background: COLORS.card, border: `1.5px solid ${COLORS.walnut}`, borderRadius: 4, padding: 14, marginBottom: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+            <Camera size={14} color={COLORS.walnut} />
+            <span style={{ fontFamily: "IBM Plex Mono", fontSize: 10, letterSpacing: "0.06em", color: COLORS.walnut, textTransform: "uppercase" }}>Fotos da camisa</span>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, marginBottom: 6 }}>FRENTE</div>
+              {photoFront ? (
+                <div>
+                  <img src={photoFront.previewUrl} alt="Frente" style={{ width: "100%", height: 90, objectFit: "cover", borderRadius: 3, border: `1px solid ${COLORS.line}`, marginBottom: 4 }} />
+                  <button type="button" onClick={() => frontInputRef.current?.click()} style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.walnut, background: "none", border: "none", cursor: "pointer" }}>trocar</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => frontInputRef.current?.click()} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, width: "100%", height: 90, borderRadius: 3, border: `1.5px dashed ${COLORS.brass}`, background: COLORS.canvas, cursor: "pointer" }}>
+                  <Camera size={16} color={COLORS.brass} />
+                  <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.ink }}>adicionar</span>
+                </button>
+              )}
+              <input ref={frontInputRef} type="file" accept="image/*" onChange={handleFrontChange} style={{ display: "none" }} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, marginBottom: 6 }}>COSTAS (opcional)</div>
+              {photoBack ? (
+                <div>
+                  <img src={photoBack.previewUrl} alt="Costas" style={{ width: "100%", height: 90, objectFit: "cover", borderRadius: 3, border: `1px solid ${COLORS.line}`, marginBottom: 4 }} />
+                  <button type="button" onClick={() => backInputRef.current?.click()} style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.walnut, background: "none", border: "none", cursor: "pointer" }}>trocar</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => backInputRef.current?.click()} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, width: "100%", height: 90, borderRadius: 3, border: `1.5px dashed ${COLORS.line}`, background: COLORS.canvas, cursor: "pointer" }}>
+                  <Camera size={16} color={COLORS.brass} />
+                  <span style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.ink }}>adicionar</span>
+                </button>
+              )}
+              <input ref={backInputRef} type="file" accept="image/*" onChange={handleBackChange} style={{ display: "none" }} />
+            </div>
+          </div>
+
+          <button type="button" onClick={handleIdentify} disabled={!newFrontData || identifying} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "10px 0", borderRadius: 3, background: newFrontData && !identifying ? COLORS.walnut : COLORS.line, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13, cursor: newFrontData && !identifying ? "pointer" : "not-allowed" }}>
+            {identifying ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
+            {identifying ? "Identificando... (até 20s)" : "Identificar tudo pela foto"}
+          </button>
+          {identifyError && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.thread, marginTop: 8 }}>{identifyError}</div>}
+          {identified && !identifyError && <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: "IBM Plex Mono", fontSize: 10, color: "#0B7A3B", marginTop: 8 }}><Check size={11} /> Preenchido pela IA — revise abaixo</div>}
+          <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, fontStyle: "italic", marginTop: 8 }}>Depende de um recurso instável na plataforma agora. Se falhar, use a busca por texto abaixo (essa funciona).</div>
+        </div>
+
+        <Field label="Nome de exibição">
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="ex.: Seleção Brasileira 2022 · Titular" style={inputStyle} />
+        </Field>
+
+        <div style={{ display: "flex", gap: 12 }}>
+          <Field label="Clube / Seleção" style={{ flex: 2 }}><input value={club} onChange={(e) => setClub(e.target.value)} placeholder="ex.: CF Monterrey" style={inputStyle} /></Field>
+          <Field label="Temporada" style={{ flex: 1 }}><input value={season} onChange={(e) => setSeason(e.target.value)} placeholder="2023" style={inputStyle} /></Field>
+        </div>
+
+        <div style={{ background: COLORS.card, border: `1px dashed ${COLORS.pitch}`, borderRadius: 4, padding: 12, marginBottom: 14 }}>
+          <button type="button" onClick={handleResearch} disabled={!canResearch} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "10px 0", borderRadius: 3, background: canResearch ? COLORS.pitch : COLORS.line, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13, cursor: canResearch ? "pointer" : "not-allowed" }}>
+            {researching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
+            {researching ? "Pesquisando..." : "Buscar país, fornecedora, desempenho e valor"}
+          </button>
+          {!club.trim() || !season.trim() ? <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, marginTop: 8 }}>Preencha clube e temporada acima pra habilitar.</div> : null}
+          {researchError && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.thread, marginTop: 8 }}>{researchError}</div>}
+          {researched && !researchError && <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: "IBM Plex Mono", fontSize: 10, color: "#0B7A3B", marginTop: 8 }}><Check size={11} /> Preenchido pela IA — revise abaixo</div>}
+        </div>
+
+        <Field label="País de origem"><input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="ex.: México" style={inputStyle} /></Field>
+
+        <Field label="Modelo">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {TIPOS.map((t) => <button type="button" key={t.id} onClick={() => setTipo(t.id)} style={{ ...tagButtonStyle, background: tipo === t.id ? COLORS.walnut : COLORS.card, color: tipo === t.id ? COLORS.canvas : COLORS.ink }}>{t.label}</button>)}
+          </div>
+        </Field>
+
+        <Field label="Autenticidade">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {AUTENTICIDADES.map((a) => <button type="button" key={a.id} onClick={() => setAutenticidade(a.id)} style={{ ...tagButtonStyle, background: autenticidade === a.id ? COLORS.walnut : COLORS.card, color: autenticidade === a.id ? COLORS.canvas : COLORS.ink }}>{a.label}</button>)}
+          </div>
+        </Field>
+
+        <Field label="Fornecedora"><FornecedoraSelect value={fornecedora} onChange={setFornecedora} /></Field>
+        <Field label="Cor principal"><SingleColorPicker value={primary} onChange={setPrimary} /></Field>
+        <Field label="Todas as cores presentes na camisa"><MultiColorPicker colors={colors} onChange={setColors} /></Field>
+
+        {/* ---- personalização (nº e nome nas costas) ---- */}
+        <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 4, padding: 12, marginBottom: 14 }}>
+          <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, letterSpacing: "0.06em", color: COLORS.walnut, textTransform: "uppercase", marginBottom: 10 }}>Personalização (nº e nome nas costas)</div>
+          <div style={{ display: "flex", gap: 10, marginBottom: 8 }}>
+            <input value={personalizacao.numero} onChange={(e) => setPersonalizacao({ ...personalizacao, numero: e.target.value })} placeholder="Nº" style={{ ...inputStyle, flex: 1 }} />
+            <input value={personalizacao.nome} onChange={(e) => setPersonalizacao({ ...personalizacao, nome: e.target.value })} placeholder="Nome nas costas" style={{ ...inputStyle, flex: 2 }} />
+          </div>
+          <button type="button" onClick={handleVerifyPlayer} disabled={!canVerify} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%", padding: "8px 0", borderRadius: 3, background: canVerify ? COLORS.pitch : COLORS.line, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 12, cursor: canVerify ? "pointer" : "not-allowed" }}>
+            {verifying ? <Loader2 size={13} className="animate-spin" /> : <UserCheck size={13} />}
+            {verifying ? "Verificando..." : "Verificar se é um jogador real"}
+          </button>
+          {!canVerify && personalizacao.numero.trim() && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, marginTop: 6 }}>Preencha clube e temporada pra verificar.</div>}
+          {verifyNote && <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: personalizacao.ehVersaoJogador ? "#0B7A3B" : COLORS.brass, marginTop: 8 }}>{verifyNote}</div>}
+          {personalizacao.ehVersaoJogador && (
+            <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.pitch }}>
+              <input type="checkbox" checked={personalizacao.ehVersaoJogador} onChange={(e) => setPersonalizacao({ ...personalizacao, ehVersaoJogador: e.target.checked })} />
+              marcar como camisa de jogador confirmado
+            </label>
+          )}
+        </div>
+
+        <Field label="Curiosidade (inspiração do design)">
+          <textarea value={curiosidade} onChange={(e) => setCuriosidade(e.target.value)} rows={3} placeholder="Preencha à mão ou use a busca acima" style={textareaStyle} />
+        </Field>
+
+        <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, letterSpacing: "0.06em", color: COLORS.brass, marginBottom: 8, textTransform: "uppercase" }}>Desempenho da temporada — por competição</div>
+        <div style={{ marginBottom: 14 }}>
+          <DesempenhoPreview competicoes={competicoes} artilheiros={artilheiros} onOpenCompeticao={setPreviewComp} onOpenArtilheiros={() => setShowArtilheirosModal(true)} />
+          <div style={{ fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, fontStyle: "italic", marginTop: 6 }}>
+            Isso é um fato ligado a {club || "[clube]"} na temporada {season || "[temporada]"} — não é editável à mão. Se mudar o clube/temporada, use "Buscar" de novo pra atualizar.
+          </div>
+        </div>
+
+        {valueEstimate && (
+          <div style={{ background: COLORS.card, border: `1px dashed ${COLORS.pitch}`, borderRadius: 4, padding: 12, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "IBM Plex Mono", fontSize: 13, color: COLORS.pitch, fontWeight: 600 }}><TrendingUp size={13} /> {valueEstimate}</div>
+            {valueNote && <div style={{ marginTop: 4, fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass }}>{valueNote}</div>}
+            {valueSourceUrl && (
+              <a href={valueSourceUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 6, fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.pitch, textDecoration: "underline" }}>
+                <ExternalLink size={10} /> fonte
+              </a>
+            )}
+            <div style={{ marginTop: 6, fontFamily: "IBM Plex Mono", fontSize: 9, color: COLORS.brass, fontStyle: "italic" }}>Estimativa gerada por IA — não é garantia de preço real.</div>
+          </div>
+        )}
+
+        <Field label="Detalhes">
+          <div style={{ display: "flex", gap: 14 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.ink }}>
+              <input type="checkbox" checked={autografada} onChange={(e) => setAutografada(e.target.checked)} /> Autografada
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.ink }}>
+              <input type="checkbox" checked={usadaEmJogo} onChange={(e) => setUsadaEmJogo(e.target.checked)} /> Usada em jogo
+            </label>
+          </div>
+        </Field>
+        <Field label="Outras etiquetas (separadas por vírgula)"><input value={tagsInput} onChange={(e) => setTagsInput(e.target.value)} placeholder="ex.: edição comemorativa, patrocinador especial" style={inputStyle} /></Field>
+
+        <div style={{ borderTop: `1px solid ${COLORS.line}`, paddingTop: 14, marginTop: 4, marginBottom: 18 }}>
+          <div style={{ fontFamily: "IBM Plex Mono", fontSize: 10, letterSpacing: "0.06em", color: COLORS.walnut, textTransform: "uppercase", marginBottom: 12 }}>Sua avaliação</div>
+          <Field label="Valor pago (opcional)"><input value={valorPago} onChange={(e) => setValorPago(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="ex.: 250" style={inputStyle} inputMode="decimal" /></Field>
+          <Field label="Estado de conservação"><StarRating value={conservacao} onChange={setConservacao} size={22} /></Field>
+          <Field label="Gosto pessoal"><StarRating value={gosto} onChange={setGosto} size={22} /></Field>
+        </div>
+
+        {isEdit ? (
+          <>
+            <Field label="Status">
+              <div style={{ display: "flex", gap: 6 }}>
+                <button type="button" onClick={() => setStatus("possui")} style={{ ...tagButtonStyle, flex: 1, textAlign: "center", background: status === "possui" ? COLORS.walnut : COLORS.card, color: status === "possui" ? COLORS.canvas : COLORS.ink }}>Minha coleção</button>
+                <button type="button" onClick={() => setStatus("interesse")} style={{ ...tagButtonStyle, flex: 1, textAlign: "center", background: status === "interesse" ? COLORS.thread : COLORS.card, color: status === "interesse" ? COLORS.canvas : COLORS.ink }}>Lista de interesse</button>
+              </div>
+            </Field>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button type="button" onClick={() => { if (confirmingDelete) { onDelete(item.id); } else { setConfirmingDelete(true); } }} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "12px 16px", borderRadius: 3, background: "transparent", border: `1.5px solid ${COLORS.thread}`, color: COLORS.thread, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13.5, cursor: "pointer" }}>
+                <Trash2 size={14} /> {confirmingDelete ? "Confirmar exclusão" : "Excluir"}
+              </button>
+              <button type="button" disabled={!canSave} onClick={() => onSave(buildItem())} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: canSave ? COLORS.walnut : COLORS.line, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Salvar alterações</button>
+            </div>
+          </>
+        ) : (
+          <div style={{ display: "flex", gap: 10 }}>
+            <button type="button" disabled={!canSave} onClick={() => onSave({ ...buildItem(), status: "interesse" })} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: "transparent", border: `1.5px solid ${canSave ? COLORS.thread : COLORS.line}`, color: canSave ? COLORS.thread : COLORS.brass, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Tenho interesse</button>
+            <button type="button" disabled={!canSave} onClick={() => onSave({ ...buildItem(), status: "possui" })} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: canSave ? COLORS.walnut : COLORS.line, color: COLORS.canvas, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Adicionar à coleção</button>
+          </div>
+        )}
+      </div>
+      {previewComp && <CompeticaoDetailModal comp={previewComp} club={club || "Time"} onClose={() => setPreviewComp(null)} />}
+      {showArtilheirosModal && <ArtilheirosDetailModal artilheiros={artilheiros} club={club || "Time"} primary={primary} onClose={() => setShowArtilheirosModal(false)} />}
+    </div>
+  );
+}
+
+// ---------- main app ----------
+export default function Manto() {
+  const [items, setItems] = useState(SEED_ITEMS);
+  const [view, setView] = useState("possui");
+  const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState("recent");
+  const [groupByClub, setGroupByClub] = useState(false);
+  const [formModal, setFormModal] = useState(null);
+  const [competicaoModal, setCompeticaoModal] = useState(null);
+  const [artilheirosModal, setArtilheirosModal] = useState(null); // { artilheiros, club }
+  const [quickActionItem, setQuickActionItem] = useState(null); // { item, mode }
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const stored = localStorage.getItem("manto:data");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed.items?.length) setItems(parsed.items);
+        }
+      } catch (e) { /* sem dados ainda */ } finally { setLoaded(true); }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try { localStorage.setItem("manto:data", JSON.stringify({ items })); } catch (e) { /* sem espaço */ }
+  }, [items, loaded]);
+
+  const viewItems = useMemo(() => items.filter((i) => i.status === view), [items, view]);
+
+  const filteredSorted = useMemo(() => {
+    let list = viewItems;
+    if (filter !== "all") list = list.filter((i) => i.tipo === filter);
+    if (query.trim()) {
+      const q = query.toLowerCase();
+      list = list.filter((i) => i.name.toLowerCase().includes(q) || i.club?.toLowerCase().includes(q) || i.season?.toLowerCase().includes(q) || i.fornecedora?.toLowerCase().includes(q) || i.personalizacao?.nome?.toLowerCase().includes(q) || i.personalizacao?.numero?.toLowerCase?.().includes(q) || i.tags?.some((t) => t.toLowerCase().includes(q)));
+    }
+    const sorted = [...list];
+    if (sortBy === "valorPago") sorted.sort((a, b) => (parseFloat((b.valorPago || "0").replace(",", ".")) || 0) - (parseFloat((a.valorPago || "0").replace(",", ".")) || 0));
+    else if (sortBy === "season") sorted.sort((a, b) => (b.season || "").localeCompare(a.season || ""));
+    else if (sortBy === "club") sorted.sort((a, b) => (a.club || "").localeCompare(b.club || ""));
+    return sorted;
+  }, [viewItems, filter, query, sortBy]);
+
+  const grouped = useMemo(() => {
+    if (!groupByClub) return null;
+    const map = {};
+    filteredSorted.forEach((i) => { const key = i.club || "Sem clube definido"; if (!map[key]) map[key] = []; map[key].push(i); });
+    return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [filteredSorted, groupByClub]);
+
+  const clubesUnicos = useMemo(() => new Set(viewItems.map((i) => i.club).filter(Boolean)).size, [viewItems]);
+  const totalInvestido = useMemo(() => items.filter((i) => i.status === "possui").reduce((sum, i) => sum + (parseFloat((i.valorPago || "0").replace(",", ".")) || 0), 0), [items]);
+  const totalEstimado = useMemo(() => items.filter((i) => i.status === "possui").reduce((sum, i) => sum + parseEstimateMidpoint(i.valueEstimate), 0), [items]);
+
+  function handleSave(newItem) {
+    setItems((its) => { const exists = its.some((i) => i.id === newItem.id); return exists ? its.map((i) => (i.id === newItem.id ? newItem : i)) : [...its, newItem]; });
+    setFormModal(null);
+    setView(newItem.status);
+  }
+
+  function handleDelete(id) {
+    setItems((its) => its.filter((i) => i.id !== id));
+    setFormModal(null);
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", background: COLORS.canvas, fontFamily: "Inter Variable", paddingBottom: 40 }}>
+      <style>{FONTS_CSS}</style>
+
+      <div style={{ padding: "28px 20px 18px", borderBottom: `1px solid ${COLORS.line}` }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+          <Shirt size={22} color={COLORS.walnut} />
+          <h1 style={{ fontFamily: "Fraunces Variable", fontWeight: 700, fontSize: 30, color: COLORS.ink, letterSpacing: "-0.01em", margin: 0 }}>manto</h1>
+        </div>
+        <div style={{ fontFamily: "IBM Plex Mono", fontSize: 11, color: COLORS.brass, marginTop: 2, letterSpacing: "0.04em" }}>
+          {view === "possui" ? `${viewItems.length} peças · ${clubesUnicos} times${totalInvestido > 0 ? ` · R$ ${totalInvestido.toFixed(2)} investidos` : ""}${totalEstimado > 0 ? ` · ≈ R$ ${totalEstimado.toFixed(2)} estimados` : ""}` : `${viewItems.length} na lista de interesse`}
+        </div>
+
+        <div style={{ display: "flex", marginTop: 14, background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 3, padding: 3 }}>
+          {[{ id: "possui", label: "Minha coleção" }, { id: "interesse", label: "Lista de interesse" }].map((v) => (
+            <button type="button" key={v.id} onClick={() => setView(v.id)} style={{ flex: 1, padding: "8px 0", borderRadius: 2, border: "none", background: view === v.id ? COLORS.walnut : "transparent", color: view === v.id ? COLORS.canvas : COLORS.ink, fontFamily: "Inter Variable", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}>{v.label}</button>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 3, padding: "8px 10px" }}>
+          <Search size={15} color={COLORS.brass} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar clube, temporada, fornecedora..." style={{ border: "none", outline: "none", background: "none", fontFamily: "Inter Variable", fontSize: 13, flex: 1, color: COLORS.ink }} />
+        </div>
+
+        <div style={{ display: "flex", gap: 8, marginTop: 10, alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 5, flex: 1 }}>
+            <ArrowUpDown size={13} color={COLORS.brass} />
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ ...inputStyle, padding: "6px 8px", fontSize: 12 }}>{SORT_OPTIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
+          </div>
+          <button type="button" onClick={() => setGroupByClub((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 5, padding: "7px 10px", borderRadius: 3, border: `1px solid ${groupByClub ? COLORS.walnut : COLORS.line}`, background: groupByClub ? COLORS.walnut : "transparent", color: groupByClub ? COLORS.canvas : COLORS.ink, fontFamily: "IBM Plex Mono", fontSize: 11, cursor: "pointer", whiteSpace: "nowrap" }}>
+            <Layers size={12} /> por clube
+          </button>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "14px 20px", borderBottom: `1px solid ${COLORS.line}` }}>
+        {[{ id: "all", label: "Tudo" }, ...TIPOS].map((t) => (
+          <button type="button" key={t.id} onClick={() => setFilter(t.id)} style={{ whiteSpace: "nowrap", padding: "7px 12px", borderRadius: 3, border: `1px solid ${filter === t.id ? COLORS.walnut : COLORS.line}`, background: filter === t.id ? COLORS.walnut : "transparent", color: filter === t.id ? COLORS.canvas : COLORS.ink, fontFamily: "IBM Plex Mono", fontSize: 11, letterSpacing: "0.03em", cursor: "pointer" }}>{t.label}</button>
+        ))}
+      </div>
+
+      <div style={{ padding: "18px 20px" }}>
+        {filteredSorted.length === 0 ? (
+          <EmptyState text={view === "possui" ? "Nenhuma camisa encontrada. Adicione a primeira pelo botão +." : "Nada na lista de interesse ainda."} />
+        ) : grouped ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+            {grouped.map(([club, clubItems]) => (
+              <div key={club}>
+                <div style={{ fontFamily: "Fraunces Variable", fontWeight: 600, fontSize: 15, color: COLORS.walnut, marginBottom: 10 }}>{club} <span style={{ fontFamily: "IBM Plex Mono", fontSize: 10, color: COLORS.brass, fontWeight: 400 }}>· {clubItems.length}</span></div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
+                  {clubItems.map((item, idx) => <ItemCard key={item.id} item={item} index={idx} onClick={() => setFormModal({ mode: "edit", item })} onOpenCompeticao={(comp) => setCompeticaoModal({ comp, club: item.club })} onOpenArtilheiros={() => setArtilheirosModal({ artilheiros: item.artilheiros, club: item.club, primary: item.primary })} onQuickAction={() => setQuickActionItem({ item, mode: item.status === "possui" ? "rate" : "purchase" })} />)}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
+            {filteredSorted.map((item, idx) => <ItemCard key={item.id} item={item} index={idx} onClick={() => setFormModal({ mode: "edit", item })} onOpenCompeticao={(comp) => setCompeticaoModal({ comp, club: item.club })} onOpenArtilheiros={() => setArtilheirosModal({ artilheiros: item.artilheiros, club: item.club, primary: item.primary })} onQuickAction={() => setQuickActionItem({ item, mode: item.status === "possui" ? "rate" : "purchase" })} />)}
+          </div>
+        )}
+      </div>
+
+      <button type="button" onClick={() => setFormModal({ mode: "add" })} style={{ position: "fixed", bottom: 24, right: 20, width: 52, height: 52, borderRadius: "50%", background: COLORS.walnut, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(35,31,27,0.25)", border: "none", cursor: "pointer" }}>
+        <Plus size={24} color={COLORS.canvas} />
+      </button>
+
+      {formModal && <ItemFormModal item={formModal.mode === "edit" ? formModal.item : null} onClose={() => setFormModal(null)} onSave={handleSave} onDelete={handleDelete} />}
+      {competicaoModal && <CompeticaoDetailModal comp={competicaoModal.comp} club={competicaoModal.club} onClose={() => setCompeticaoModal(null)} />}
+      {artilheirosModal && <ArtilheirosDetailModal artilheiros={artilheirosModal.artilheiros} club={artilheirosModal.club} primary={artilheirosModal.primary} onClose={() => setArtilheirosModal(null)} />}
+      {quickActionItem && (
+        <QuickActionModal
+          item={quickActionItem.item}
+          mode={quickActionItem.mode}
+          onClose={() => setQuickActionItem(null)}
+          onSave={(updated) => { handleSave(updated); setQuickActionItem(null); }}
+        />
+      )}
+    </div>
+  );
+}

@@ -34,3 +34,16 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Estado atual
+- Tela do manto portada do protótipo; dados salvos no próprio aparelho (localStorage).
+- `src/app/api/ai/route.ts`: ponte segura para a API da Anthropic. Fica desligada até existirem as variáveis `ANTHROPIC_API_KEY` e `MANTO_ACCESS_CODE` no Vercel.
+- `supabase/schema.sql`: tabelas, regras de segurança e bucket de fotos, prontos para rodar no Supabase.
+
+## Variáveis de ambiente (Vercel > Settings > Environment Variables)
+| Nome | Para quê |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Chave da API da Anthropic (só no servidor) |
+| `MANTO_ACCESS_CODE` | Código que libera o uso da IA no app |
+| `NEXT_PUBLIC_SUPABASE_URL` | Endereço do projeto Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Chave pública do Supabase |
