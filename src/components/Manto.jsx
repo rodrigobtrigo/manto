@@ -916,9 +916,9 @@ function QuickActionModal({ item, mode, onClose, onSave }) {
         </div>
         <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginBottom: 16 }}>{item.name}</div>
 
-        <Field label="Valor pago (opcional)">
+        {!(isEdit && status === "interesse") && <Field label={isEdit ? "Valor pago (opcional)" : "Valor pago, ou quanto quer pagar (opcional)"}>
           <input value={valorPago} onChange={(e) => setValorPago(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="ex.: 250" style={inputStyle} inputMode="decimal" autoFocus={isPurchase} />
-        </Field>
+        </Field>}
         <Field label="Estado de conservação"><StarRating value={conservacao} onChange={setConservacao} size={22} /></Field>
         <Field label="Gosto pessoal"><StarRating value={gosto} onChange={setGosto} size={22} /></Field>
 
@@ -1331,7 +1331,7 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
 
         <div style={{ borderTop: `1px solid ${COLORS.line}`, paddingTop: 14, marginTop: 4, marginBottom: 18 }}>
           <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut, marginBottom: 12 }}>Sua avaliação</div>
-          {status === "interesse" && <Field label="Quanto quero pagar (opcional)"><input value={valorAlvo} onChange={(e) => setValorAlvo(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="ex.: 250" style={inputStyle} inputMode="decimal" /></Field>}
+          {isEdit && status === "interesse" && <Field label="Quanto quero pagar (opcional)"><input value={valorAlvo} onChange={(e) => setValorAlvo(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="ex.: 250" style={inputStyle} inputMode="decimal" /></Field>}
           <Field label="Valor pago (opcional)"><input value={valorPago} onChange={(e) => setValorPago(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="ex.: 250" style={inputStyle} inputMode="decimal" /></Field>
           <Field label="Estado de conservação"><StarRating value={conservacao} onChange={setConservacao} size={22} /></Field>
           <Field label="Gosto pessoal"><StarRating value={gosto} onChange={setGosto} size={22} /></Field>
@@ -1354,7 +1354,7 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
           </>
         ) : (
           <div style={{ display: "flex", gap: 10 }}>
-            <button type="button" disabled={!canSave} onClick={() => onSave({ ...buildItem(), status: "interesse" })} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: "transparent", border: `1.5px solid ${canSave ? COLORS.thread : COLORS.line}`, color: canSave ? COLORS.thread : COLORS.brass, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Tenho interesse</button>
+            <button type="button" disabled={!canSave} onClick={() => { const b = buildItem(); onSave({ ...b, status: "interesse", valorAlvo: b.valorAlvo || b.valorPago, valorPago: "" }); }} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: "transparent", border: `1.5px solid ${canSave ? COLORS.thread : COLORS.line}`, color: canSave ? COLORS.thread : COLORS.brass, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Tenho interesse</button>
             <button type="button" disabled={!canSave} onClick={() => onSave({ ...buildItem(), status: "possui" })} style={{ flex: 1, padding: "12px 0", borderRadius: 3, background: canSave ? COLORS.walnut : COLORS.line, color: COLORS.canvas, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13.5, cursor: canSave ? "pointer" : "not-allowed" }}>Adicionar à coleção</button>
           </div>
         )}
