@@ -1,5 +1,6 @@
 "use client";
 
+import { CLUBES, searchClubes, findClube, norm } from "@/data/clubes";
 import { useState, useEffect, useMemo, useRef, useId } from "react";
 import { Plus, X, Check, Search, Shirt, Sparkles, Camera, Loader2, TrendingUp, Star, Heart, ChevronDown, ChevronUp, Trash2, ArrowUpDown, Layers, Trophy, Target, UserCheck, ExternalLink, ArrowLeft, Pencil } from "lucide-react";
 
@@ -74,6 +75,7 @@ const SEED_ITEMS = [
 const PADROES = [
   { id: "lisa", label: "Lisa" },
   { id: "listras", label: "Listras" },
+  { id: "aros", label: "Aros" },
   { id: "faixa", label: "Faixa horizontal" },
   { id: "central", label: "Faixa vertical" },
   { id: "metades", label: "Metades" },
@@ -96,6 +98,7 @@ function JerseyArt({ primary = "#FAF8F2", secondary, padrao = "lisa", size = 120
       <path d={SHIRT_PATH} fill={primary} />
       <g clipPath={`url(#${id})`}>
         {stripes}
+        {padrao === "aros" && [18, 46, 74, 102].map((y) => <rect key={y} x="0" y={y} width="120" height="14" fill={sec} />)}
         {padrao === "faixa" && <rect x="0" y="62" width="120" height="20" fill={sec} />}
         {padrao === "central" && <rect x="47" y="0" width="26" height="130" fill={sec} />}
         {padrao === "metades" && <rect x="60" y="0" width="60" height="130" fill={sec} />}
@@ -186,6 +189,46 @@ function resizeImageFile(file, maxDim = 600) {
   });
 }
 
+// cores automáticas a partir da foto: olha o centro da imagem e ignora a cor do fundo (cantos)
+function extractPalette(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const W = 80, H = 80;
+        const cv = document.createElement("canvas");
+        cv.width = W; cv.height = H;
+        const ctx = cv.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, W, H);
+        const d = ctx.getImageData(0, 0, W, H).data;
+        const px = (x, y) => { const i = (y * W + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+        const corners = [px(2, 2), px(W - 3, 2), px(2, H - 3), px(W - 3, H - 3)];
+        const bg = [0, 1, 2].map((c) => corners.reduce((a, k) => a + k[c], 0) / 4);
+        const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        const buckets = new Map();
+        for (let y = Math.floor(H * 0.2); y < H * 0.85; y++) {
+          for (let x = Math.floor(W * 0.22); x < W * 0.78; x++) {
+            const c = px(x, y);
+            if (dist(c, bg) < 45) continue;
+            const key = c.map((v) => Math.round(v / 40)).join(",");
+            const b = buckets.get(key) || { n: 0, s: [0, 0, 0] };
+            b.n++; for (let k = 0; k < 3; k++) b.s[k] += c[k];
+            buckets.set(key, b);
+          }
+        }
+        const list = [...buckets.values()].map((b) => ({ n: b.n, c: b.s.map((v) => Math.round(v / b.n)) })).sort((a, b) => b.n - a.n);
+        if (!list.length) return resolve(null);
+        const picked = [];
+        for (const it of list) { if (picked.every((p) => dist(p.c, it.c) > 70)) picked.push(it); if (picked.length === 3) break; }
+        const hex = (c) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+        resolve({ primary: hex(picked[0].c), colors: picked.map((p) => hex(p.c)) });
+      } catch (e) { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
 function parseEstimateMidpoint(str) {
   if (!str) return 0;
   const nums = (str.match(/[\d.,]+/g) || []).map((n) => parseFloat(n.replace(/\./g, "").replace(",", "."))).filter((n) => !isNaN(n));
@@ -236,7 +279,7 @@ const COMPETICOES_SCHEMA = `"competicoes": [{"nome": "nome da competição, ex: 
 
 const ARTILHEIROS_SCHEMA = `"artilheiros": [{"jogador": "nome do jogador", "gols": "APENAS o número de gols marcados naquela temporada por aquele time, sem parênteses nem texto adicional — ex: '18', nunca '9 (18 em todas as competições)'", "numero": "número da camisa que ele usava naquela temporada, se a pesquisa confirmar", "fotoUrl": "URL direta de uma foto real do jogador (prefira Wikipedia/Wikimedia Commons), deixe vazio se não encontrar uma URL confiável", "fonteUrl": "URL da página que confirma os gols desse jogador nessa temporada"}] (do 1º ao 3º artilheiro do time naquela temporada — só inclua um jogador na lista se você tiver certeza do nome E do número de gols dele; se não tiver os dois, não inclua esse jogador de jeito nenhum, mesmo que isso resulte em uma lista com menos de 3 nomes)`;
 
-const RESULT_SCHEMA = `{"country": "país do clube ou seleção", "fornecedora": "nome da marca fabricante mais provável", "curiosidade": "2-3 frases sobre a inspiração ou história por trás do design dessa camisa específica, se encontrar", ${COMPETICOES_SCHEMA}, ${ARTILHEIROS_SCHEMA}, "valueEstimate": "faixa de valor estimada em reais para uma camisa usada em bom estado, ex: R$ 150–300", "valueNote": "uma frase curta sobre o que mais influencia esse valor", "valueSourceUrl": "URL de um anúncio/site real que embasou essa estimativa, se houver"}`;
+const RESULT_SCHEMA = `{"country": "país do clube ou seleção", "fornecedora": "nome da marca fabricante mais provável", "primary": "#hexcolor da cor predominante desta camisa", "colors": ["#hex1","#hex2","#hex3"] (as cores principais da camisa, no máximo 3), "padrao": "UM destes valores exatos: lisa, listras (verticais), aros (horizontais), faixa (uma faixa horizontal), central (faixa vertical larga), metades", "curiosidade": "2-3 frases sobre a inspiração ou história por trás do design dessa camisa específica, se encontrar", "curiosidadeTemporada": "2-3 frases sobre como foi a temporada do time naquele ano (campanha, fatos marcantes), apenas o que a pesquisa confirmar", ${COMPETICOES_SCHEMA}, ${ARTILHEIROS_SCHEMA}, "valueEstimate": "faixa de valor estimada em reais para uma camisa usada em bom estado, ex: R$ 150–300", "valueNote": "uma frase curta sobre o que mais influencia esse valor", "valueSourceUrl": "URL de um anúncio/site real que embasou essa estimativa, se houver"}`;
 
 function normalizeResult(parsed) {
   return {
@@ -248,6 +291,8 @@ function normalizeResult(parsed) {
     primary: /^#[0-9A-Fa-f]{6}$/.test(parsed.primary || "") ? parsed.primary : undefined,
     colors: Array.isArray(parsed.colors) ? parsed.colors.filter((c) => /^#[0-9A-Fa-f]{6}$/.test(c)) : undefined,
     curiosidade: parsed.curiosidade || "",
+    curiosidadeTemporada: parsed.curiosidadeTemporada || "",
+    padrao: PADROES.some((x) => x.id === parsed.padrao) ? parsed.padrao : undefined,
     competicoes: Array.isArray(parsed.competicoes) ? parsed.competicoes.map((c) => ({
       nome: c.nome || "", contexto: c.contexto || "", colocacao: c.colocacao || "", resumoIA: c.resumoIA || "",
       fonteUrl: /^https?:\/\//.test(c.fonteUrl || "") ? c.fonteUrl : "",
@@ -269,7 +314,7 @@ async function identifyAndResearchJersey({ frontBase64, frontMediaType, backBase
   const tipoList = TIPOS.map((t) => t.id).join(", ");
   const instructions = `Você é um especialista em camisas de futebol colecionáveis. Analise a(s) imagem(ns) da camisa e pesquise na web pra complementar o que não der pra saber só olhando. ${backBase64 ? "A segunda imagem mostra as costas — se houver nome e número, catalogue em personalizacao e tente confirmar se corresponde a um jogador real que usou esse número naquele time naquela temporada (pesquise antes de confirmar)." : ""} Responda SOMENTE com um JSON válido, sem markdown, sem texto antes ou depois, exatamente neste formato:
 
-{"club": "nome do clube ou seleção", "season": "temporada, ex: 2022 ou 2013/14", "tipo": "uma destas opções exatas: ${tipoList}", "primary": "#hexcolor da cor predominante", "colors": ["#hex1","#hex2","#hex3"] (TODAS as cores visíveis), "personalizacao": {"numero": "número visível nas costas, se houver", "nome": "nome visível nas costas, se houver", "jogadorConfirmadoPelaIA": "nome do jogador que realmente usou esse número naquele time/temporada, SE a pesquisa confirmar; deixe vazio se não confirmar ou se o nome visível claramente não é de um jogador (ex: nome de torcedor)"}, ${RESULT_SCHEMA.slice(1)}
+{"club": "nome do clube ou seleção", "season": "temporada, ex: 2022 ou 2013/14", "tipo": "uma destas opções exatas: ${tipoList}", "personalizacao": {"numero": "número visível nas costas, se houver", "nome": "nome visível nas costas, se houver", "jogadorConfirmadoPelaIA": "nome do jogador que realmente usou esse número naquele time/temporada, SE a pesquisa confirmar; deixe vazio se não confirmar ou se o nome visível claramente não é de um jogador (ex: nome de torcedor)"}, ${RESULT_SCHEMA.slice(1)}
 
 Regras: se não conseguir identificar o clube com confiança, retorne "club": "" e preencha o resto com base no que é visível. Nunca invente competições, colocações, tabelas ou confirmações de jogador — na dúvida, deixe vazio.`;
 
@@ -686,9 +731,18 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onO
             {aut && <FactRow label="Versão">{aut}{p?.ehVersaoJogador ? " (jogador confirmado)" : ""}</FactRow>}
             {item.colors?.length > 0 && <FactRow label="Cores"><ColorDots colors={item.colors} size={16} /></FactRow>}
             {p?.numero && <FactRow label="Nas costas">{p.numero}{p.nome ? ` ${p.nome}` : ""}</FactRow>}
-            {item.autografada && <FactRow label="Autografada">Sim</FactRow>}
-            {item.usadaEmJogo && <FactRow label="Usada em jogo">Sim</FactRow>}
           </div>
+          {item.tags?.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 16 }}>
+              {item.tags.map((t) => <span key={t} style={{ padding: "5px 12px", borderRadius: 16, border: `1px solid ${COLORS.line}`, background: COLORS.card, fontFamily: "Archivo Variable", fontSize: 13.5, color: COLORS.ink }}>{t}</span>)}
+            </div>
+          )}
+          {item.notas && (
+            <div style={{ marginTop: 22 }}>
+              <SectionTitle>Minhas anotações</SectionTitle>
+              <p style={{ fontFamily: "Archivo Variable", fontSize: 16, lineHeight: 1.55, color: COLORS.ink, margin: 0, whiteSpace: "pre-wrap" }}>{item.notas}</p>
+            </div>
+          )}
         </div>
 
         </>)}
@@ -706,6 +760,7 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onO
 
         </>)}
         {tab === "temporada" && (<>
+          {item.curiosidadeTemporada && <p style={{ fontFamily: "Archivo Variable", fontSize: 18, lineHeight: 1.5, color: COLORS.ink, margin: "24px 0 0", paddingLeft: 14, borderLeft: `4px solid ${COLORS.walnut}`, maxWidth: "60ch" }}>{item.curiosidadeTemporada}</p>}
         {(item.competicoes?.length > 0 || item.artilheiros?.length > 0) && (
           <div style={{ marginTop: 22 }}>
             <SectionTitle>A temporada</SectionTitle>
@@ -729,12 +784,37 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onO
             <div style={{ marginTop: 10, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass }}>Dados gerados por IA a partir de busca na web. Podem conter imprecisões.</div>
           </div>
         )}
-        {!(item.competicoes?.length > 0 || item.artilheiros?.length > 0) && <div style={{ marginTop: 24, fontFamily: "Archivo Variable", fontSize: 15, color: COLORS.brass, lineHeight: 1.5 }}>Ainda sem dados da temporada. Toque em Editar e use o botão de busca para a IA preencher campanha e artilheiros.</div>}
+        {!(item.competicoes?.length > 0 || item.artilheiros?.length > 0 || item.curiosidadeTemporada) && <div style={{ marginTop: 24, fontFamily: "Archivo Variable", fontSize: 15, color: COLORS.brass, lineHeight: 1.5 }}>Ainda sem dados da temporada. Toque em Editar e use o botão de busca para a IA preencher campanha e artilheiros.</div>}
         </>)}
       </div>
     </div>
   );
 }
+
+function ClubeInput({ value, onChange, onPick, extra }) {
+  const [open, setOpen] = useState(false);
+  const sugg = useMemo(() => searchClubes(value, extra), [value, extra]);
+  const exact = findClube(value, extra);
+  const show = open && sugg.length > 0 && !(exact && sugg.length === 1 && norm(exact.n) === norm(value));
+  return (
+    <div style={{ position: "relative" }}>
+      <input value={value} onChange={(e) => { onChange(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Japão, Flamengo, Barcelona..." autoComplete="off" style={inputStyle} />
+      {show && (
+        <div style={{ position: "absolute", left: 0, right: 0, top: "100%", zIndex: 8, marginTop: 4, background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 10, overflow: "hidden", boxShadow: "0 12px 30px rgba(0,0,0,0.5)" }}>
+          {sugg.map((e) => (
+            <button type="button" key={e.key} onMouseDown={(ev) => ev.preventDefault()} onClick={() => { onPick(e); setOpen(false); }} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "11px 12px", background: "none", border: "none", borderBottom: `1px solid ${COLORS.line}`, cursor: "pointer", textAlign: "left" }}>
+              <span style={{ width: 16, height: 16, borderRadius: "50%", background: e.c[0], border: `2px solid ${e.c[1]}`, flexShrink: 0 }} />
+              <span style={{ fontFamily: "Archivo Variable", fontSize: 15, fontWeight: 600, color: COLORS.ink }}>{e.n}</span>
+              <span style={{ marginLeft: "auto", fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass }}>{e.k === "s" ? "Seleção" : e.p}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const TAGS_SUGERIDAS = ["Usada em jogo", "Autografada", "Edição limitada", "Comemorativa", "Com etiqueta", "Dedicatória", "Presente", "Final de campeonato", "Manga longa", "Goleiro", "Patrocínio raro"];
 
 // ---------- lightweight quick-action modal: buy from wishlist, or re-rate without opening the full form ----------
 function QuickActionModal({ item, mode, onClose, onSave }) {
@@ -775,7 +855,7 @@ function EmptyState({ text }) {
 }
 
 // ---------- jersey form modal (add + edit) ----------
-function ItemFormModal({ item, onClose, onSave, onDelete }) {
+function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
   const isEdit = Boolean(item);
   const [name, setName] = useState(item?.name || "");
   const [club, setClub] = useState(item?.club || "");
@@ -787,7 +867,29 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
   const [primary, setPrimary] = useState(item?.primary || "#FAF8F2");
   const [colors, setColors] = useState(item?.colors || []);
   const [padrao, setPadrao] = useState(item?.padrao || "lisa");
-  const [tagsInput, setTagsInput] = useState((item?.tags || []).join(", "));
+  const [tagsList, setTagsList] = useState(() => {
+    const base = [...(item?.tags || [])];
+    if (item?.autografada && !base.includes("Autografada")) base.push("Autografada");
+    if (item?.usadaEmJogo && !base.includes("Usada em jogo")) base.push("Usada em jogo");
+    return base;
+  });
+  const [novaTag, setNovaTag] = useState("");
+  const [notas, setNotas] = useState(item?.notas || "");
+  const [curiosidadeTemporada, setCuriosidadeTemporada] = useState(item?.curiosidadeTemporada || "");
+  const colorsLocked = useRef(Boolean(item?.primary));
+  const matchedRef = useRef(false);
+  const extraClubes = useMemo(() => {
+    const seen = new Set(CLUBES.map((c) => c.key));
+    const out = [];
+    for (const k of known) {
+      const key = norm(k.club);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ n: k.club, p: k.country || "", k: "c", c: [k.primary || "#FAF8F2", k.colors?.[1] || k.primary || "#FAF8F2"], pad: k.padrao || "lisa", key, aliases: [key] });
+    }
+    return out;
+  }, [known]);
+  const clubeInfo = findClube(club, extraClubes);
   const [autografada, setAutografada] = useState(item?.autografada || false);
   const [usadaEmJogo, setUsadaEmJogo] = useState(item?.usadaEmJogo || false);
   const [curiosidade, setCuriosidade] = useState(item?.curiosidade || "");
@@ -824,7 +926,7 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
   const [previewComp, setPreviewComp] = useState(null);
   const [showArtilheirosModal, setShowArtilheirosModal] = useState(false);
 
-  const canSave = name.trim().length > 0 || club.trim().length > 0;
+  const canSave = club.trim().length > 0;
   const canResearch = club.trim().length > 0 && season.trim().length > 0 && !researching;
   const canVerify = club.trim().length > 0 && season.trim().length > 0 && personalizacao.numero.trim().length > 0 && !verifying;
 
@@ -834,6 +936,7 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
     try {
       const resized = await resizeImageFile(file);
       setPhotoFront(resized);
+      extractPalette(resized.previewUrl).then((pal) => { if (pal) { setPrimary(pal.primary); setColors(pal.colors); colorsLocked.current = true; } });
       setNewFrontData({ base64: resized.base64, mediaType: resized.mediaType });
       setIdentifyError("");
     } catch (err) { setIdentifyError("Não foi possível processar essa imagem."); }
@@ -855,19 +958,37 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
     if (r.country) setCountry(r.country);
     if (r.tipo) setTipo(r.tipo);
     if (r.fornecedora) setFornecedora(r.fornecedora);
-    if (r.primary) setPrimary(r.primary);
+    if (r.primary) { setPrimary(r.primary); colorsLocked.current = true; }
     if (r.colors?.length) setColors(r.colors);
+    if (r.padrao) setPadrao(r.padrao);
     setCuriosidade(r.curiosidade || "");
+    setCuriosidadeTemporada(r.curiosidadeTemporada || "");
     setCompeticoes(r.competicoes || []);
     setArtilheiros(r.artilheiros || emptyArtilheiros());
     if (r.personalizacao) setPersonalizacao(r.personalizacao);
     setValueEstimate(r.valueEstimate || "");
     setValueNote(r.valueNote || "");
     setValueSourceUrl(r.valueSourceUrl || "");
-    if (r.club) {
-      const tipoLabel = TIPOS.find((t) => t.id === (r.tipo || tipo))?.label || "";
-      setName(`${r.club} · ${tipoLabel}`);
-    }
+  }
+
+  function applyClube(e) {
+    matchedRef.current = true;
+    setCountry(e.p);
+    if (!colorsLocked.current) { setPrimary(e.c[0]); setColors(e.c); }
+    setPadrao(e.pad);
+  }
+  function handleClubeChange(v) {
+    setClub(v);
+    const m = findClube(v, extraClubes);
+    if (m) applyClube(m);
+    else if (matchedRef.current) { matchedRef.current = false; setCountry(""); }
+  }
+  function pickClube(e) { setClub(e.n); applyClube(e); }
+  function toggleTag(t) { setTagsList((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t])); }
+  function addNovaTag() {
+    const t = novaTag.trim();
+    if (t && !tagsList.some((x) => x.toLowerCase() === t.toLowerCase())) setTagsList((l) => [...l, t]);
+    setNovaTag("");
   }
 
   async function handleIdentify() {
@@ -915,14 +1036,14 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
   function buildItem() {
     return {
       id: item?.id || `i${Date.now()}`,
-      name: name.trim() || `${club.trim()} · ${TIPOS.find((t) => t.id === tipo)?.label}`,
+      name: `${club.trim()} · ${TIPOS.find((t) => t.id === tipo)?.label}`,
       club: club.trim(), season: season.trim(), country: country.trim(), tipo, autenticidade, fornecedora,
       primary, colors, padrao,
-      tags: tagsInput.split(",").map((t) => t.trim()).filter(Boolean),
-      autografada, usadaEmJogo,
+      tags: tagsList, notas,
+      autografada: tagsList.includes("Autografada"), usadaEmJogo: tagsList.includes("Usada em jogo"),
       photoFront: photoFront?.previewUrl || null,
       photoBack: photoBack?.previewUrl || null,
-      curiosidade, competicoes, artilheiros, personalizacao,
+      curiosidade, curiosidadeTemporada, competicoes, artilheiros, personalizacao,
       valueEstimate, valueNote, valueSourceUrl,
       valorPago: valorPago.trim(), conservacao, gosto, status,
     };
@@ -984,52 +1105,45 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
           <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 8 }}>A IA lê a foto, preenche os campos e você revisa antes de salvar.</div>
         </div>
 
-        <Field label="Nome de exibição">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="ex.: Seleção Brasileira 2022 · Titular" style={inputStyle} />
-        </Field>
-
         <div style={{ display: "flex", gap: 12 }}>
-          <Field label="Clube / Seleção" style={{ flex: 2 }}><input value={club} onChange={(e) => setClub(e.target.value)} placeholder="ex.: CF Monterrey" style={inputStyle} /></Field>
+          <Field label="Clube ou seleção" style={{ flex: 2 }}><ClubeInput value={club} onChange={handleClubeChange} onPick={pickClube} extra={extraClubes} /></Field>
           <Field label="Temporada" style={{ flex: 1 }}><input value={season} onChange={(e) => setSeason(e.target.value)} placeholder="2023" style={inputStyle} /></Field>
         </div>
 
-        <div style={{ background: COLORS.card, border: `1px dashed ${COLORS.pitch}`, borderRadius: 4, padding: 12, marginBottom: 14 }}>
-          <button type="button" onClick={handleResearch} disabled={!canResearch} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "10px 0", borderRadius: 3, background: canResearch ? COLORS.pitch : COLORS.line, color: COLORS.canvas, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13, cursor: canResearch ? "pointer" : "not-allowed" }}>
-            {researching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
-            {researching ? "Pesquisando..." : "Buscar país, fornecedora, desempenho e valor"}
-          </button>
-          {!club.trim() || !season.trim() ? <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 8 }}>Preencha clube e temporada acima pra habilitar.</div> : null}
-          {researchError && <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.thread, marginTop: 8 }}>{researchError}</div>}
-          {researched && !researchError && <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch, marginTop: 8 }}><Check size={11} /> Preenchido pela IA — revise abaixo</div>}
-        </div>
+        {club.trim() && (
+          <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14, padding: "10px 12px", background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 10 }}>
+            <JerseyArt primary={primary} secondary={colors[1]} padrao={padrao} size={54} />
+            <div style={{ fontFamily: "Archivo Variable", fontSize: 13.5, color: COLORS.brassLight, lineHeight: 1.4 }}>
+              <div style={{ color: COLORS.ink, fontWeight: 700, fontSize: 15 }}>{clubeInfo?.k === "s" ? `Seleção · ${country}` : country || "País a descobrir"}</div>
+              <div>Cores e padrão automáticos{photoFront ? ", a partir da foto" : ""}</div>
+            </div>
+            <div style={{ marginLeft: "auto" }}><ColorDots colors={colors.length ? colors : [primary]} size={14} /></div>
+          </div>
+        )}
 
-        <Field label="País de origem"><input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="ex.: México" style={inputStyle} /></Field>
+        <div style={{ background: COLORS.card, border: `1px dashed ${COLORS.pitch}`, borderRadius: 10, padding: 12, marginBottom: 14 }}>
+          <button type="button" onClick={handleResearch} disabled={!canResearch} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "11px 0", borderRadius: 8, background: canResearch ? COLORS.pitch : COLORS.line, color: "#0D1410", fontFamily: "Archivo Variable", fontWeight: 700, fontSize: 14, cursor: canResearch ? "pointer" : "not-allowed" }}>
+            {researching ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
+            {researching ? "Pesquisando..." : "Preencher o resto com IA"}
+          </button>
+          <div style={{ fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass, marginTop: 8 }}>{!club.trim() || !season.trim() ? "Escolha o clube e a temporada para liberar." : "Busca fabricante, cores, curiosidades, campanha da temporada, artilheiros e valor."}</div>
+          {researchError && <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.thread, marginTop: 8 }}>{researchError}</div>}
+          {researched && !researchError && <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch, marginTop: 8 }}><Check size={11} /> Preenchido pela IA, revise abaixo</div>}
+        </div>
 
         <Field label="Modelo">
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {TIPOS.map((t) => <button type="button" key={t.id} onClick={() => setTipo(t.id)} style={{ ...tagButtonStyle, background: tipo === t.id ? COLORS.walnut : COLORS.card, color: tipo === t.id ? COLORS.canvas : COLORS.ink }}>{t.label}</button>)}
+            {TIPOS.map((t) => <button type="button" key={t.id} onClick={() => setTipo(t.id)} style={{ ...tagButtonStyle, background: tipo === t.id ? COLORS.walnut : COLORS.card, color: tipo === t.id ? "#0D1410" : COLORS.ink }}>{t.label}</button>)}
           </div>
         </Field>
 
         <Field label="Autenticidade">
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {AUTENTICIDADES.map((a) => <button type="button" key={a.id} onClick={() => setAutenticidade(a.id)} style={{ ...tagButtonStyle, background: autenticidade === a.id ? COLORS.walnut : COLORS.card, color: autenticidade === a.id ? COLORS.canvas : COLORS.ink }}>{a.label}</button>)}
+            {AUTENTICIDADES.map((a) => <button type="button" key={a.id} onClick={() => setAutenticidade(a.id)} style={{ ...tagButtonStyle, background: autenticidade === a.id ? COLORS.walnut : COLORS.card, color: autenticidade === a.id ? "#0D1410" : COLORS.ink }}>{a.label}</button>)}
           </div>
         </Field>
 
-        <Field label="Fornecedora"><FornecedoraSelect value={fornecedora} onChange={setFornecedora} /></Field>
-        <Field label="Cor principal"><SingleColorPicker value={primary} onChange={setPrimary} /></Field>
-        <Field label="Padrão da camisa">
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            {PADROES.map((pd) => (
-              <button type="button" key={pd.id} onClick={() => setPadrao(pd.id)} style={{ padding: 4, borderRadius: 8, border: `1.5px solid ${padrao === pd.id ? COLORS.walnut : COLORS.line}`, background: COLORS.card, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, width: 62 }}>
-                <JerseyArt primary={primary} secondary={colors[1]} padrao={pd.id} size={38} />
-                <span style={{ fontFamily: "Archivo Variable", fontSize: 11, color: padrao === pd.id ? COLORS.walnut : COLORS.brass }}>{pd.label.replace(" horizontal", "").replace(" vertical", " vert.")}</span>
-              </button>
-            ))}
-          </div>
-        </Field>
-        <Field label="Todas as cores presentes na camisa"><MultiColorPicker colors={colors} onChange={setColors} /></Field>
+        <Field label="Fabricante"><FornecedoraSelect value={fornecedora} onChange={setFornecedora} /></Field>
 
         {/* ---- personalização (nº e nome nas costas) ---- */}
         <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 4, padding: 12, marginBottom: 14 }}>
@@ -1052,17 +1166,23 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
           )}
         </div>
 
-        <Field label="Curiosidade (inspiração do design)">
-          <textarea value={curiosidade} onChange={(e) => setCuriosidade(e.target.value)} rows={3} placeholder="Preencha à mão ou use a busca acima" style={textareaStyle} />
-        </Field>
-
-        <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginBottom: 8 }}>Desempenho da temporada — por competição</div>
-        <div style={{ marginBottom: 14 }}>
-          <DesempenhoPreview competicoes={competicoes} artilheiros={artilheiros} onOpenCompeticao={setPreviewComp} onOpenArtilheiros={() => setShowArtilheirosModal(true)} />
-          <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 6 }}>
-            Isso é um fato ligado a {club || "[clube]"} na temporada {season || "[temporada]"} — não é editável à mão. Se mudar o clube/temporada, use "Buscar" de novo pra atualizar.
+        {(curiosidade || curiosidadeTemporada) && (
+          <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 12, marginBottom: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+            {curiosidade && <div><div style={{ fontFamily: "Archivo Variable", fontWeight: 700, fontSize: 13, color: COLORS.walnut, marginBottom: 3 }}>Sobre o design</div><div style={{ fontFamily: "Archivo Variable", fontSize: 14, lineHeight: 1.45, color: COLORS.ink }}>{curiosidade}</div></div>}
+            {curiosidadeTemporada && <div><div style={{ fontFamily: "Archivo Variable", fontWeight: 700, fontSize: 13, color: COLORS.walnut, marginBottom: 3 }}>Sobre a temporada</div><div style={{ fontFamily: "Archivo Variable", fontSize: 14, lineHeight: 1.45, color: COLORS.ink }}>{curiosidadeTemporada}</div></div>}
+            <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass }}>Gerado pela IA a partir de busca na web. Pode conter imprecisões.</div>
           </div>
-        </div>
+        )}
+
+        {(competicoes.length > 0 || artilheiros.length > 0) && (
+          <>
+            <div style={{ fontFamily: "Archivo Variable", fontWeight: 700, fontSize: 13, color: COLORS.walnut, marginBottom: 8 }}>Campanha da temporada</div>
+            <div style={{ marginBottom: 14 }}>
+              <DesempenhoPreview competicoes={competicoes} artilheiros={artilheiros} onOpenCompeticao={setPreviewComp} onOpenArtilheiros={() => setShowArtilheirosModal(true)} />
+              <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 6 }}>Dados da pesquisa para {club || "o clube"} em {season || "a temporada"}. Se mudar o clube ou a temporada, preencha com a IA de novo.</div>
+            </div>
+          </>
+        )}
 
         {valueEstimate && (
           <div style={{ background: COLORS.card, border: `1px dashed ${COLORS.pitch}`, borderRadius: 4, padding: 12, marginBottom: 14 }}>
@@ -1077,17 +1197,21 @@ function ItemFormModal({ item, onClose, onSave, onDelete }) {
           </div>
         )}
 
-        <Field label="Detalhes">
-          <div style={{ display: "flex", gap: 14 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink }}>
-              <input type="checkbox" checked={autografada} onChange={(e) => setAutografada(e.target.checked)} /> Autografada
-            </label>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink }}>
-              <input type="checkbox" checked={usadaEmJogo} onChange={(e) => setUsadaEmJogo(e.target.checked)} /> Usada em jogo
-            </label>
+        <Field label="Etiquetas">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {[...TAGS_SUGERIDAS, ...tagsList.filter((t) => !TAGS_SUGERIDAS.includes(t))].map((t) => {
+              const on = tagsList.includes(t);
+              return <button type="button" key={t} onClick={() => toggleTag(t)} style={{ ...tagButtonStyle, background: on ? COLORS.walnut : COLORS.card, color: on ? "#0D1410" : COLORS.ink, fontWeight: on ? 700 : 500 }}>{t}</button>;
+            })}
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <input value={novaTag} onChange={(e) => setNovaTag(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addNovaTag(); } }} placeholder="Criar sua própria etiqueta" style={{ ...inputStyle, flex: 1 }} />
+            <button type="button" onClick={addNovaTag} style={{ ...tagButtonStyle, background: COLORS.card, color: COLORS.ink }}>Adicionar</button>
           </div>
         </Field>
-        <Field label="Outras etiquetas (separadas por vírgula)"><input value={tagsInput} onChange={(e) => setTagsInput(e.target.value)} placeholder="ex.: edição comemorativa, patrocinador especial" style={inputStyle} /></Field>
+        <Field label="Anotações">
+          <textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={4} placeholder="Escreva o que quiser: onde comprou, quem te deu, a história dessa camisa..." style={textareaStyle} />
+        </Field>
 
         <div style={{ borderTop: `1px solid ${COLORS.line}`, paddingTop: 14, marginTop: 4, marginBottom: 18 }}>
           <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut, marginBottom: 12 }}>Sua avaliação</div>
@@ -1275,7 +1399,7 @@ export default function Manto() {
         const it = items.find((i) => i.id === detailId);
         return <JerseyPage item={it} num={items.findIndex((x) => x.id === it.id) + 1} onClose={() => setDetailId(null)} onEdit={() => setFormModal({ mode: "edit", item: it })} onQuick={() => setQuickActionItem({ item: it, mode: it.status === "possui" ? "rate" : "purchase" })} onOpenCompeticao={(comp) => setCompeticaoModal({ comp, club: it.club })} onOpenArtilheiros={() => setArtilheirosModal({ artilheiros: it.artilheiros, club: it.club, primary: it.primary })} />;
       })()}
-      {formModal && <ItemFormModal item={formModal.mode === "edit" ? formModal.item : null} onClose={() => setFormModal(null)} onSave={handleSave} onDelete={handleDelete} />}
+      {formModal && <ItemFormModal known={items} item={formModal.mode === "edit" ? formModal.item : null} onClose={() => setFormModal(null)} onSave={handleSave} onDelete={handleDelete} />}
       {competicaoModal && <CompeticaoDetailModal comp={competicaoModal.comp} club={competicaoModal.club} onClose={() => setCompeticaoModal(null)} />}
       {artilheirosModal && <ArtilheirosDetailModal artilheiros={artilheirosModal.artilheiros} club={artilheirosModal.club} primary={artilheirosModal.primary} onClose={() => setArtilheirosModal(null)} />}
       {quickActionItem && (
