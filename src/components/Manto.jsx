@@ -189,6 +189,74 @@ function resizeImageFile(file, maxDim = 600) {
   });
 }
 
+// padroniza a foto: tira fundo liso, recorta a camisa, centraliza em fundo branco 4:5 e corrige luz
+function normalizeJerseyPhoto(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const W = img.width, H = img.height;
+        const cv = document.createElement("canvas");
+        cv.width = W; cv.height = H;
+        const ctx = cv.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        const imgData = ctx.getImageData(0, 0, W, H);
+        const d = imgData.data;
+        // cor do fundo = mediana da borda
+        const border = [];
+        for (let x = 0; x < W; x++) { border.push(x, (H - 1) * W + x); }
+        for (let y = 0; y < H; y++) { border.push(y * W, y * W + W - 1); }
+        const med = (c) => { const v = border.map((i) => d[i * 4 + c]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+        const bg = [med(0), med(1), med(2)];
+        const dist = (i) => Math.hypot(d[i * 4] - bg[0], d[i * 4 + 1] - bg[1], d[i * 4 + 2] - bg[2]);
+        const T = 42;
+        const isBg = new Uint8Array(W * H);
+        const stack = [];
+        for (const i of border) if (!isBg[i] && dist(i) < T) { isBg[i] = 1; stack.push(i); }
+        while (stack.length) {
+          const i = stack.pop();
+          const x = i % W, y = (i - x) / W;
+          const nb = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1];
+          for (const j of nb) if (j >= 0 && !isBg[j] && dist(j) < T) { isBg[j] = 1; stack.push(j); }
+        }
+        let minX = W, minY = H, maxX = 0, maxY = 0, count = 0;
+        for (let i = 0; i < W * H; i++) {
+          if (isBg[i]) continue;
+          count++;
+          const x = i % W, y = (i - x) / W;
+          if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+        const frac = count / (W * H);
+        if (frac < 0.07 || frac > 0.93 || maxX <= minX || maxY <= minY) return resolve(dataUrl); // fundo parecido com a camisa: não mexe
+        // luz: estica o brilho da camisa se a foto estiver escura
+        const lum = [];
+        for (let i = 0; i < W * H; i += 7) if (!isBg[i]) lum.push(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+        lum.sort((a, b) => a - b);
+        const p98 = lum[Math.floor(lum.length * 0.98)] || 255;
+        const gain = Math.min(1.45, Math.max(1, 238 / Math.max(p98, 1)));
+        for (let i = 0; i < W * H; i++) {
+          if (isBg[i]) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; continue; }
+          d[i * 4] = Math.min(255, d[i * 4] * gain); d[i * 4 + 1] = Math.min(255, d[i * 4 + 1] * gain); d[i * 4 + 2] = Math.min(255, d[i * 4 + 2] * gain);
+        }
+        ctx.putImageData(imgData, 0, 0);
+        const bw = maxX - minX + 1, bh = maxY - minY + 1;
+        const OW = 640, OH = 800, pad = 0.07;
+        const out = document.createElement("canvas");
+        out.width = OW; out.height = OH;
+        const o = out.getContext("2d");
+        o.fillStyle = "#FFFFFF"; o.fillRect(0, 0, OW, OH);
+        const scale = Math.min((OW * (1 - 2 * pad)) / bw, (OH * (1 - 2 * pad)) / bh);
+        const dw = bw * scale, dh = bh * scale;
+        o.imageSmoothingQuality = "high";
+        o.drawImage(cv, minX, minY, bw, bh, (OW - dw) / 2, (OH - dh) / 2, dw, dh);
+        resolve(out.toDataURL("image/jpeg", 0.85));
+      } catch (e) { resolve(dataUrl); }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 // cores automáticas a partir da foto: olha o centro da imagem e ignora a cor do fundo (cantos)
 function extractPalette(dataUrl) {
   return new Promise((resolve) => {
@@ -279,7 +347,7 @@ const COMPETICOES_SCHEMA = `"competicoes": [{"nome": "nome da competição, ex: 
 
 const ARTILHEIROS_SCHEMA = `"artilheiros": [{"jogador": "nome do jogador", "gols": "APENAS o número de gols marcados naquela temporada por aquele time, sem parênteses nem texto adicional — ex: '18', nunca '9 (18 em todas as competições)'", "numero": "número da camisa que ele usava naquela temporada, se a pesquisa confirmar", "fotoUrl": "URL direta de uma foto real do jogador (prefira Wikipedia/Wikimedia Commons), deixe vazio se não encontrar uma URL confiável", "fonteUrl": "URL da página que confirma os gols desse jogador nessa temporada"}] (do 1º ao 3º artilheiro do time naquela temporada — só inclua um jogador na lista se você tiver certeza do nome E do número de gols dele; se não tiver os dois, não inclua esse jogador de jeito nenhum, mesmo que isso resulte em uma lista com menos de 3 nomes)`;
 
-const RESULT_SCHEMA = `{"country": "país do clube ou seleção", "fornecedora": "nome da marca fabricante mais provável", "primary": "#hexcolor da cor predominante desta camisa", "colors": ["#hex1","#hex2","#hex3"] (as cores principais da camisa, no máximo 3), "padrao": "UM destes valores exatos: lisa, listras (verticais), aros (horizontais), faixa (uma faixa horizontal), central (faixa vertical larga), metades", "curiosidade": "2-3 frases sobre a inspiração ou história por trás do design dessa camisa específica, se encontrar", "curiosidadeTemporada": "2-3 frases sobre como foi a temporada do time naquele ano (campanha, fatos marcantes), apenas o que a pesquisa confirmar", ${COMPETICOES_SCHEMA}, ${ARTILHEIROS_SCHEMA}, "valueEstimate": "faixa de valor estimada em reais para uma camisa usada em bom estado, ex: R$ 150–300", "valueNote": "uma frase curta sobre o que mais influencia esse valor", "valueSourceUrl": "URL de um anúncio/site real que embasou essa estimativa, se houver"}`;
+const RESULT_SCHEMA = `{"country": "país do clube ou seleção", "fornecedora": "nome da marca fabricante (material esportivo) mais provável", "patrocinadores": ["patrocinador master (peito) primeiro, depois os demais visíveis na camisa (manga, costas, calção); só os que você tiver certeza naquela temporada"], "primary": "#hexcolor da cor predominante desta camisa", "colors": ["#hex1","#hex2","#hex3"] (as cores principais da camisa, no máximo 3), "padrao": "UM destes valores exatos: lisa, listras (verticais), aros (horizontais), faixa (uma faixa horizontal), central (faixa vertical larga), metades", "curiosidade": "2-3 frases sobre a inspiração ou história por trás do design dessa camisa específica, se encontrar", "curiosidadeTemporada": "2-3 frases sobre como foi a temporada do time naquele ano (campanha, fatos marcantes), apenas o que a pesquisa confirmar", ${COMPETICOES_SCHEMA}, ${ARTILHEIROS_SCHEMA}, "valueEstimate": "faixa de valor estimada em reais para uma camisa usada em bom estado, ex: R$ 150–300", "valueNote": "uma frase curta sobre o que mais influencia esse valor", "valueSourceUrl": "URL de um anúncio/site real que embasou essa estimativa, se houver"}`;
 
 function normalizeResult(parsed) {
   return {
@@ -290,6 +358,7 @@ function normalizeResult(parsed) {
     fornecedora: parsed.fornecedora || "",
     primary: /^#[0-9A-Fa-f]{6}$/.test(parsed.primary || "") ? parsed.primary : undefined,
     colors: Array.isArray(parsed.colors) ? parsed.colors.filter((c) => /^#[0-9A-Fa-f]{6}$/.test(c)) : undefined,
+    patrocinadores: Array.isArray(parsed.patrocinadores) ? parsed.patrocinadores.map((x) => String(x).trim()).filter(Boolean).slice(0, 5) : [],
     curiosidade: parsed.curiosidade || "",
     curiosidadeTemporada: parsed.curiosidadeTemporada || "",
     padrao: PADROES.some((x) => x.id === parsed.padrao) ? parsed.padrao : undefined,
@@ -653,7 +722,7 @@ function ItemCard({ item, num, onClick }) {
       <div style={{ padding: "10px 12px 12px", background: COLORS.card }}>
         <div style={{ fontFamily: "Archivo Variable", fontStretch: "72%", fontWeight: 800, fontSize: 21, lineHeight: 1.02, color: COLORS.ink }}>{item.club || item.name}</div>
         <div style={{ marginTop: 5, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brassLight }}>{item.season}{tipo ? ` ${tipo.toLowerCase()}` : ""}</div>
-        <div style={{ marginTop: 1, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[item.fornecedora, item.country].filter(Boolean).join(" · ")}</div>
+        <div style={{ marginTop: 1, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[item.fornecedora, ...(item.patrocinadores || []).slice(0, 2)].filter(Boolean).join(" · ") || item.country}</div>
         {(hasPlayer || best || item.valorPago || item.valueEstimate || item.autografada || item.usadaEmJogo) && (
           <div style={{ marginTop: 9, paddingTop: 9, borderTop: `1px solid ${COLORS.line}`, display: "flex", flexDirection: "column", gap: 5, fontFamily: "Archivo Variable", fontSize: 12.5 }}>
             {hasPlayer && <div style={{ display: "flex", alignItems: "baseline", gap: 7, color: COLORS.ink }}>{p.numero && <span style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontWeight: 900, fontSize: 22, lineHeight: 1, color: COLORS.walnut }}>{p.numero}</span>}{p.nome && <span style={{ fontWeight: 700, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.nome}</span>}</div>}
@@ -680,7 +749,7 @@ function FactRow({ label, children }) {
   );
 }
 
-function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onOpenArtilheiros }) {
+function JerseyPage({ item, num, onClose, onEdit, onQuick, onFilter, onOpenCompeticao, onOpenArtilheiros }) {
   const [side, setSide] = useState("frente");
   const [tab, setTab] = useState("resumo");
   const hasPhoto = Boolean(item.photoFront);
@@ -732,7 +801,8 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onOpenCompeticao, onO
         <div style={{ marginTop: 26 }}>
           <SectionTitle>A camisa</SectionTitle>
           <div style={{ borderTop: `1px solid ${COLORS.line}` }}>
-            {item.fornecedora && <FactRow label="Fabricante">{item.fornecedora}</FactRow>}
+            {item.fornecedora && <FactRow label="Material esportivo"><button type="button" onClick={() => onFilter("maker", item.fornecedora)} style={{ background: "none", border: "none", padding: 0, color: COLORS.ink, fontFamily: "inherit", fontSize: "inherit", fontWeight: 500, textDecoration: "underline", textDecorationColor: COLORS.line, textUnderlineOffset: 4, cursor: "pointer" }}>{item.fornecedora}</button></FactRow>}
+            {item.patrocinadores?.length > 0 && <FactRow label="Patrocinadores"><span style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>{item.patrocinadores.map((t, i) => <button type="button" key={t} onClick={() => onFilter("sponsor", t)} style={{ padding: "4px 11px", borderRadius: 14, border: `1px solid ${i === 0 ? COLORS.walnut : COLORS.line}`, background: "none", color: i === 0 ? COLORS.walnut : COLORS.ink, fontFamily: "Archivo Variable", fontSize: 14, fontWeight: i === 0 ? 700 : 500, cursor: "pointer" }}>{t}</button>)}</span></FactRow>}
             {tipo && <FactRow label="Modelo">{tipo}</FactRow>}
             {aut && <FactRow label="Versão">{aut}{p?.ehVersaoJogador ? " (jogador confirmado)" : ""}</FactRow>}
             {item.colors?.length > 0 && <FactRow label="Cores"><ColorDots colors={item.colors} size={16} /></FactRow>}
@@ -820,6 +890,7 @@ function ClubeInput({ value, onChange, onPick, extra }) {
   );
 }
 
+const PATROCINADORES_COMUNS = ["LG", "Samsung", "Coca-Cola", "Banco do Brasil", "Caixa", "Itaú", "Bradesco", "Santander", "Petrobras", "Unimed", "Hyundai", "Fly Emirates", "Qatar Airways", "Rakuten", "Mastercard", "Vivo", "Claro", "TIM", "Skol", "Brahma", "Kia", "Sony", "Panasonic", "Nestlé", "Parmalat", "Semp Toshiba", "Pirelli", "Heineken"];
 const TAGS_SUGERIDAS = ["Usada em jogo", "Autografada", "Edição limitada", "Comemorativa", "Com etiqueta", "Dedicatória", "Presente", "Final de campeonato", "Manga longa", "Goleiro", "Patrocínio raro"];
 
 // ---------- lightweight quick-action modal: buy from wishlist, or re-rate without opening the full form ----------
@@ -880,6 +951,8 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
     return base;
   });
   const [novaTag, setNovaTag] = useState("");
+  const [patrocinadores, setPatrocinadores] = useState(item?.patrocinadores || []);
+  const [novoPatro, setNovoPatro] = useState("");
   const [notas, setNotas] = useState(item?.notas || "");
   const [curiosidadeTemporada, setCuriosidadeTemporada] = useState(item?.curiosidadeTemporada || "");
   const colorsLocked = useRef(Boolean(item?.primary));
@@ -941,7 +1014,8 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
     if (!file) return;
     try {
       const resized = await resizeImageFile(file);
-      setPhotoFront(resized);
+      const clean = await normalizeJerseyPhoto(resized.previewUrl);
+      setPhotoFront({ ...resized, previewUrl: clean });
       extractPalette(resized.previewUrl).then((pal) => { if (pal) { setPrimary(pal.primary); setColors(pal.colors); colorsLocked.current = true; } });
       setNewFrontData({ base64: resized.base64, mediaType: resized.mediaType });
       setIdentifyError("");
@@ -953,7 +1027,8 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
     if (!file) return;
     try {
       const resized = await resizeImageFile(file);
-      setPhotoBack(resized);
+      const cleanBack = await normalizeJerseyPhoto(resized.previewUrl);
+      setPhotoBack({ ...resized, previewUrl: cleanBack });
       setNewBackData({ base64: resized.base64, mediaType: resized.mediaType });
     } catch (err) { /* silencioso */ }
   }
@@ -964,6 +1039,7 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
     if (r.country) setCountry(r.country);
     if (r.tipo) setTipo(r.tipo);
     if (r.fornecedora) setFornecedora(r.fornecedora);
+    if (r.patrocinadores?.length) setPatrocinadores(r.patrocinadores);
     if (r.primary) { setPrimary(r.primary); colorsLocked.current = true; }
     if (r.colors?.length) setColors(r.colors);
     if (r.padrao) setPadrao(r.padrao);
@@ -990,6 +1066,18 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
     else if (matchedRef.current) { matchedRef.current = false; setCountry(""); }
   }
   function pickClube(e) { setClub(e.n); applyClube(e); }
+  const sugestoesPatro = useMemo(() => {
+    const usados = [];
+    for (const k of known) for (const x of k.patrocinadores || []) if (!usados.includes(x)) usados.push(x);
+    const todos = [...usados, ...PATROCINADORES_COMUNS.filter((x) => !usados.includes(x))];
+    return todos.slice(0, 12);
+  }, [known]);
+  function togglePatro(t) { setPatrocinadores((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t])); }
+  function addPatro() {
+    const t = novoPatro.trim();
+    if (t && !patrocinadores.some((x) => x.toLowerCase() === t.toLowerCase())) setPatrocinadores((l) => [...l, t]);
+    setNovoPatro("");
+  }
   function toggleTag(t) { setTagsList((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t])); }
   function addNovaTag() {
     const t = novaTag.trim();
@@ -1045,7 +1133,7 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
       name: `${club.trim()} · ${TIPOS.find((t) => t.id === tipo)?.label}`,
       club: club.trim(), season: season.trim(), country: country.trim(), tipo, autenticidade, fornecedora,
       primary, colors, padrao,
-      tags: tagsList, notas,
+      tags: tagsList, notas, patrocinadores,
       autografada: tagsList.includes("Autografada"), usadaEmJogo: tagsList.includes("Usada em jogo"),
       photoFront: photoFront?.previewUrl || null,
       photoBack: photoBack?.previewUrl || null,
@@ -1074,7 +1162,7 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
               <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginBottom: 6 }}>FRENTE</div>
               {photoFront ? (
                 <div>
-                  <img src={photoFront.previewUrl} alt="Frente" style={{ width: "100%", height: 90, objectFit: "cover", borderRadius: 3, border: `1px solid ${COLORS.line}`, marginBottom: 4 }} />
+                  <img src={photoFront.previewUrl} alt="Frente" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 3, border: `1px solid ${COLORS.line}`, marginBottom: 4 }} />
                   <button type="button" onClick={() => frontInputRef.current?.click()} style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut, background: "none", border: "none", cursor: "pointer" }}>trocar</button>
                 </div>
               ) : (
@@ -1089,7 +1177,7 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
               <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginBottom: 6 }}>COSTAS (opcional)</div>
               {photoBack ? (
                 <div>
-                  <img src={photoBack.previewUrl} alt="Costas" style={{ width: "100%", height: 90, objectFit: "cover", borderRadius: 3, border: `1px solid ${COLORS.line}`, marginBottom: 4 }} />
+                  <img src={photoBack.previewUrl} alt="Costas" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 3, border: `1px solid ${COLORS.line}`, marginBottom: 4 }} />
                   <button type="button" onClick={() => backInputRef.current?.click()} style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut, background: "none", border: "none", cursor: "pointer" }}>trocar</button>
                 </div>
               ) : (
@@ -1149,7 +1237,21 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
           </div>
         </Field>
 
-        <Field label="Fabricante"><FornecedoraSelect value={fornecedora} onChange={setFornecedora} /></Field>
+        <Field label="Material esportivo"><FornecedoraSelect value={fornecedora} onChange={setFornecedora} /></Field>
+
+        <Field label="Patrocinadores">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {[...patrocinadores, ...sugestoesPatro.filter((x) => !patrocinadores.includes(x))].map((t) => {
+              const on = patrocinadores.includes(t);
+              return <button type="button" key={t} onClick={() => togglePatro(t)} style={{ ...tagButtonStyle, background: on ? COLORS.walnut : COLORS.card, color: on ? "#0D1410" : COLORS.ink, fontWeight: on ? 700 : 500 }}>{t}</button>;
+            })}
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <input value={novoPatro} onChange={(e) => setNovoPatro(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPatro(); } }} placeholder="Outro patrocinador" style={{ ...inputStyle, flex: 1 }} />
+            <button type="button" onClick={addPatro} style={{ ...tagButtonStyle, background: COLORS.card, color: COLORS.ink }}>Adicionar</button>
+          </div>
+          <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, marginTop: 6 }}>O primeiro da lista é o patrocinador master. A IA sugere ao ler a foto ou pesquisar.</div>
+        </Field>
 
         {/* ---- personalização (nº e nome nas costas) ---- */}
         <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 4, padding: 12, marginBottom: 14 }}>
@@ -1262,6 +1364,8 @@ export default function Manto() {
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState("recent");
   const [groupByClub, setGroupByClub] = useState(false);
+  const [sponsorFilter, setSponsorFilter] = useState("");
+  const [makerFilter, setMakerFilter] = useState("");
   const [formModal, setFormModal] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [competicaoModal, setCompeticaoModal] = useState(null);
@@ -1291,16 +1395,21 @@ export default function Manto() {
   const filteredSorted = useMemo(() => {
     let list = viewItems;
     if (filter !== "all") list = list.filter((i) => i.tipo === filter);
+    if (sponsorFilter) list = list.filter((i) => (i.patrocinadores || []).includes(sponsorFilter));
+    if (makerFilter) list = list.filter((i) => i.fornecedora === makerFilter);
     if (query.trim()) {
       const q = query.toLowerCase();
-      list = list.filter((i) => i.name.toLowerCase().includes(q) || i.club?.toLowerCase().includes(q) || i.season?.toLowerCase().includes(q) || i.fornecedora?.toLowerCase().includes(q) || i.personalizacao?.nome?.toLowerCase().includes(q) || i.personalizacao?.numero?.toLowerCase?.().includes(q) || i.tags?.some((t) => t.toLowerCase().includes(q)));
+      list = list.filter((i) => (i.patrocinadores || []).some((x) => x.toLowerCase().includes(q)) || i.name.toLowerCase().includes(q) || i.club?.toLowerCase().includes(q) || i.season?.toLowerCase().includes(q) || i.fornecedora?.toLowerCase().includes(q) || i.personalizacao?.nome?.toLowerCase().includes(q) || i.personalizacao?.numero?.toLowerCase?.().includes(q) || i.tags?.some((t) => t.toLowerCase().includes(q)));
     }
     const sorted = [...list];
     if (sortBy === "valorPago") sorted.sort((a, b) => (parseFloat((b.valorPago || "0").replace(",", ".")) || 0) - (parseFloat((a.valorPago || "0").replace(",", ".")) || 0));
     else if (sortBy === "season") sorted.sort((a, b) => (b.season || "").localeCompare(a.season || ""));
     else if (sortBy === "club") sorted.sort((a, b) => (a.club || "").localeCompare(b.club || ""));
     return sorted;
-  }, [viewItems, filter, query, sortBy]);
+  }, [viewItems, filter, query, sortBy, sponsorFilter, makerFilter]);
+
+  const sponsorOptions = useMemo(() => [...new Set(viewItems.flatMap((i) => i.patrocinadores || []))].sort((a, b) => a.localeCompare(b)), [viewItems]);
+  const makerOptions = useMemo(() => [...new Set(viewItems.map((i) => i.fornecedora).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [viewItems]);
 
   const grouped = useMemo(() => {
     if (!groupByClub) return null;
@@ -1356,7 +1465,7 @@ export default function Manto() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 3, padding: "8px 10px" }}>
           <Search size={15} color={COLORS.brass} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar clube, temporada, fornecedora..." style={{ border: "none", outline: "none", background: "none", fontFamily: "Archivo Variable", fontSize: 13, flex: 1, color: COLORS.ink }} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar clube, temporada, patrocinador..." style={{ border: "none", outline: "none", background: "none", fontFamily: "Archivo Variable", fontSize: 13, flex: 1, color: COLORS.ink }} />
         </div>
 
         <div style={{ display: "flex", gap: 8, marginTop: 10, alignItems: "center" }}>
@@ -1368,6 +1477,19 @@ export default function Manto() {
             <Layers size={12} /> por clube
           </button>
         </div>
+
+        {(sponsorOptions.length > 0 || makerOptions.length > 0) && (
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <select value={sponsorFilter} onChange={(e) => setSponsorFilter(e.target.value)} style={{ ...inputStyle, flex: 1, padding: "8px 8px", fontSize: 13, color: sponsorFilter ? COLORS.walnut : COLORS.ink }}>
+              <option value="">Todos os patrocinadores</option>
+              {sponsorOptions.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+            <select value={makerFilter} onChange={(e) => setMakerFilter(e.target.value)} style={{ ...inputStyle, flex: 1, padding: "8px 8px", fontSize: 13, color: makerFilter ? COLORS.walnut : COLORS.ink }}>
+              <option value="">Todo material esportivo</option>
+              {makerOptions.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </div>
+        )}
       </div>
 
       <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "14px 20px", borderBottom: `1px solid ${COLORS.line}` }}>
@@ -1403,7 +1525,7 @@ export default function Manto() {
 
       {detailId && items.find((i) => i.id === detailId) && (() => {
         const it = items.find((i) => i.id === detailId);
-        return <JerseyPage item={it} num={items.findIndex((x) => x.id === it.id) + 1} onClose={() => setDetailId(null)} onEdit={() => setFormModal({ mode: "edit", item: it })} onQuick={() => setQuickActionItem({ item: it, mode: it.status === "possui" ? "rate" : "purchase" })} onOpenCompeticao={(comp) => setCompeticaoModal({ comp, club: it.club })} onOpenArtilheiros={() => setArtilheirosModal({ artilheiros: it.artilheiros, club: it.club, primary: it.primary })} />;
+        return <JerseyPage item={it} num={items.findIndex((x) => x.id === it.id) + 1} onClose={() => setDetailId(null)} onEdit={() => setFormModal({ mode: "edit", item: it })} onQuick={() => setQuickActionItem({ item: it, mode: it.status === "possui" ? "rate" : "purchase" })} onFilter={(kind, v) => { setDetailId(null); if (kind === "sponsor") { setSponsorFilter(v); } else { setMakerFilter(v); } }} onOpenCompeticao={(comp) => setCompeticaoModal({ comp, club: it.club })} onOpenArtilheiros={() => setArtilheirosModal({ artilheiros: it.artilheiros, club: it.club, primary: it.primary })} />;
       })()}
       {formModal && <ItemFormModal known={items} item={formModal.mode === "edit" ? formModal.item : null} onClose={() => setFormModal(null)} onSave={handleSave} onDelete={handleDelete} />}
       {competicaoModal && <CompeticaoDetailModal comp={competicaoModal.comp} club={competicaoModal.club} onClose={() => setCompeticaoModal(null)} />}
