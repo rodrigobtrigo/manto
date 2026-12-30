@@ -723,11 +723,11 @@ function ItemCard({ item, num, onClick }) {
         <div style={{ fontFamily: "Archivo Variable", fontStretch: "72%", fontWeight: 800, fontSize: 21, lineHeight: 1.02, color: COLORS.ink }}>{item.club || item.name}</div>
         <div style={{ marginTop: 5, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brassLight }}>{item.season}{tipo ? ` ${tipo.toLowerCase()}` : ""}</div>
         <div style={{ marginTop: 1, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[item.fornecedora, ...(item.patrocinadores || []).slice(0, 2)].filter(Boolean).join(" · ") || item.country}</div>
-        {(hasPlayer || best || item.valorPago || item.valueEstimate || item.autografada || item.usadaEmJogo) && (
+        {(hasPlayer || best || item.valorPago || item.valorAlvo || item.valueEstimate || item.autografada || item.usadaEmJogo) && (
           <div style={{ marginTop: 9, paddingTop: 9, borderTop: `1px solid ${COLORS.line}`, display: "flex", flexDirection: "column", gap: 5, fontFamily: "Archivo Variable", fontSize: 12.5 }}>
             {hasPlayer && <div style={{ display: "flex", alignItems: "baseline", gap: 7, color: COLORS.ink }}>{p.numero && <span style={{ fontFamily: "Archivo Variable", fontStretch: "68%", fontWeight: 900, fontSize: 22, lineHeight: 1, color: COLORS.walnut }}>{p.numero}</span>}{p.nome && <span style={{ fontWeight: 700, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.nome}</span>}</div>}
             {best && <div style={{ display: "flex", alignItems: "center", gap: 5, color: bestChamp ? COLORS.walnut : COLORS.brassLight, fontWeight: bestChamp ? 700 : 500 }}><Trophy size={12} style={{ flexShrink: 0 }} /><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{best.colocacao}</span></div>}
-            {(item.valorPago || item.valueEstimate) && <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>{item.valorPago && <span style={{ color: COLORS.ink, fontWeight: 700 }}>R$ {item.valorPago}</span>}{item.valueEstimate && <span style={{ color: COLORS.pitch, fontSize: 12 }}>vale {item.valueEstimate.replace(/R\$\s?/g, "")}</span>}</div>}
+            {(item.valorPago || item.valueEstimate || (item.status === "interesse" && item.valorAlvo)) && <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>{item.valorPago && <span style={{ color: COLORS.ink, fontWeight: 700 }}>R$ {item.valorPago}</span>}{item.status === "interesse" && item.valorAlvo && <span style={{ color: COLORS.walnut, fontWeight: 700 }}>até R$ {item.valorAlvo}</span>}{item.valueEstimate && <span style={{ color: COLORS.pitch, fontSize: 12 }}>vale {item.valueEstimate.replace(/R\$\s?/g, "")}</span>}</div>}
             {(item.autografada || item.usadaEmJogo) && <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{item.autografada && <span style={{ padding: "1px 8px", borderRadius: 10, background: COLORS.walnut, color: "#0D1410", fontWeight: 700, fontSize: 11.5 }}>autografada</span>}{item.usadaEmJogo && <span style={{ padding: "1px 8px", borderRadius: 10, background: COLORS.walnut, color: "#0D1410", fontWeight: 700, fontSize: 11.5 }}>usada em jogo</span>}</div>}
           </div>
         )}
@@ -771,14 +771,18 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onFilter, onOpenCompe
         <div style={{ position: "relative", display: "flex", justifyContent: "center", padding: "6px 0 46px", filter: hasPhoto ? "none" : "drop-shadow(0 14px 16px rgba(0,0,0,0.38))" }}>
           {photo ? <img src={photo} alt={item.name} style={{ maxWidth: "88%", maxHeight: 320, objectFit: "contain" }} /> : <JerseyArt primary={item.primary} secondary={item.colors?.[1]} padrao={item.padrao} size={250} back={side === "costas"} numero={p?.numero} />}
         </div>
-        {!hasPhoto && (
-          <button type="button" onClick={onEdit} style={{ position: "absolute", left: 16, bottom: 14, display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 20, border: "none", background: COLORS.canvas, color: COLORS.ink, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13, cursor: "pointer" }}><Camera size={14} color={COLORS.walnut} /> Adicionar foto</button>
-        )}
-        {hasBack && (
-          <div style={{ position: "absolute", left: "50%", bottom: 14, transform: "translateX(-50%)", display: "flex", background: COLORS.canvas, borderRadius: 20, padding: 3 }}>
-            {["frente", "costas"].map((sd) => (
-              <button type="button" key={sd} onClick={() => setSide(sd)} style={{ padding: "6px 16px", borderRadius: 17, border: "none", background: side === sd ? COLORS.walnut : "transparent", color: side === sd ? "#0D1410" : COLORS.ink, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>{sd === "frente" ? "Frente" : "Costas"}</button>
-            ))}
+        {(!hasPhoto || hasBack) && (
+          <div style={{ position: "absolute", left: 16, right: 16, bottom: 14, display: "flex", alignItems: "center", justifyContent: hasBack && hasPhoto ? "center" : "space-between", gap: 8 }}>
+            {!hasPhoto && (
+              <button type="button" onClick={onEdit} style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 20, border: "none", background: COLORS.canvas, color: COLORS.ink, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}><Camera size={14} color={COLORS.walnut} /> {hasBack ? "Foto" : "Adicionar foto"}</button>
+            )}
+            {hasBack && (
+              <div style={{ display: "flex", background: COLORS.canvas, borderRadius: 20, padding: 3 }}>
+                {["frente", "costas"].map((sd) => (
+                  <button type="button" key={sd} onClick={() => setSide(sd)} style={{ padding: "6px 16px", borderRadius: 17, border: "none", background: side === sd ? COLORS.walnut : "transparent", color: side === sd ? "#0D1410" : COLORS.ink, fontFamily: "Archivo Variable", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>{sd === "frente" ? "Frente" : "Costas"}</button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -826,8 +830,11 @@ function JerseyPage({ item, num, onClose, onEdit, onQuick, onFilter, onOpenCompe
         <div style={{ marginTop: 22 }}>
           <SectionTitle>{item.status === "possui" ? "Na minha coleção" : "Na lista de interesse"}</SectionTitle>
           <div style={{ borderTop: `1px solid ${COLORS.line}` }}>
+            {item.status === "interesse" && item.valorAlvo && <FactRow label="Quero pagar até"><span style={{ fontFamily: "Archivo Variable", fontStretch: "75%", fontWeight: 800, fontSize: 22, color: COLORS.walnut }}>R$ {item.valorAlvo}</span></FactRow>}
+            {item.valueEstimate && item.status === "interesse" && <FactRow label="Vale hoje"><span style={{ color: COLORS.pitch, fontWeight: 700 }}>{item.valueEstimate}</span></FactRow>}
+            {item.status === "interesse" && !item.valorAlvo && !item.valueEstimate && <p style={{ fontFamily: "Archivo Variable", fontSize: 14, lineHeight: 1.5, color: COLORS.brass, margin: "14px 0 0" }}>Toque em Editar para anotar quanto você quer pagar nessa camisa.</p>}
             {item.valorPago && <FactRow label="Paguei"><span style={{ fontFamily: "Archivo Variable", fontStretch: "75%", fontWeight: 800, fontSize: 22 }}>R$ {item.valorPago}</span></FactRow>}
-            {item.valueEstimate && <FactRow label="Vale hoje"><span style={{ color: COLORS.pitch, fontWeight: 700 }}>{item.valueEstimate}</span></FactRow>}
+            {item.valueEstimate && item.status !== "interesse" && <FactRow label="Vale hoje"><span style={{ color: COLORS.pitch, fontWeight: 700 }}>{item.valueEstimate}</span></FactRow>}
             {item.conservacao > 0 && <FactRow label="Estado"><StarRating value={item.conservacao} size={16} readOnly /></FactRow>}
             {item.gosto > 0 && <FactRow label="Quanto eu gosto"><StarRating value={item.gosto} size={16} readOnly /></FactRow>}
           </div>
@@ -979,6 +986,7 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
   const [valueNote, setValueNote] = useState(item?.valueNote || "");
   const [valueSourceUrl, setValueSourceUrl] = useState(item?.valueSourceUrl || "");
   const [valorPago, setValorPago] = useState(item?.valorPago || "");
+  const [valorAlvo, setValorAlvo] = useState(item?.valorAlvo || "");
   const [conservacao, setConservacao] = useState(item?.conservacao || 0);
   const [gosto, setGosto] = useState(item?.gosto || 0);
   const [status, setStatus] = useState(item?.status || "possui");
@@ -1139,7 +1147,7 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
       photoBack: photoBack?.previewUrl || null,
       curiosidade, curiosidadeTemporada, competicoes, artilheiros, personalizacao,
       valueEstimate, valueNote, valueSourceUrl,
-      valorPago: valorPago.trim(), conservacao, gosto, status,
+      valorPago: valorPago.trim(), valorAlvo: valorAlvo.trim(), conservacao, gosto, status,
     };
   }
 
@@ -1323,6 +1331,7 @@ function ItemFormModal({ item, known = [], onClose, onSave, onDelete }) {
 
         <div style={{ borderTop: `1px solid ${COLORS.line}`, paddingTop: 14, marginTop: 4, marginBottom: 18 }}>
           <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.walnut, marginBottom: 12 }}>Sua avaliação</div>
+          {status === "interesse" && <Field label="Quanto quero pagar (opcional)"><input value={valorAlvo} onChange={(e) => setValorAlvo(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="ex.: 250" style={inputStyle} inputMode="decimal" /></Field>}
           <Field label="Valor pago (opcional)"><input value={valorPago} onChange={(e) => setValorPago(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="ex.: 250" style={inputStyle} inputMode="decimal" /></Field>
           <Field label="Estado de conservação"><StarRating value={conservacao} onChange={setConservacao} size={22} /></Field>
           <Field label="Gosto pessoal"><StarRating value={gosto} onChange={setGosto} size={22} /></Field>
