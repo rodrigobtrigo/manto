@@ -582,13 +582,25 @@ function DesempenhoPreview({ competicoes, artilheiros, onOpenCompeticao, onOpenA
   );
 }
 
+// artilheiro só aparece no cartão se for o jogador da camisa (pelo nome ou, sem nome, pelo número)
+function artilheiroDaCamisa(item) {
+  const p = item.personalizacao;
+  const lista = item.artilheiros || [];
+  if (!p || (!p.nome && !p.numero) || lista.length === 0) return null;
+  const norm = (t) => (t || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  if (p.nome) {
+    const n = norm(p.nome);
+    return lista.find((a) => norm(a.jogador).includes(n) || n.includes(norm(a.jogador))) || null;
+  }
+  return lista.find((a) => a.numero && String(a.numero).trim() === String(p.numero).trim()) || null;
+}
+
 // ---------- item card (figurinha) ----------
 function ItemCard({ item, num, onClick }) {
   const ink = contrastColor(item.primary);
   const tipo = TIPOS.find((t) => t.id === item.tipo)?.label;
   const big = item.season || "";
-  const artilheiros = item.artilheiros;
-  const p = item.personalizacao;
+  const scorer = artilheiroDaCamisa(item);
   const best = item.competicoes?.find((c) => /campe/i.test(c.colocacao || "")) || item.competicoes?.[0];
   const bestChamp = /campe/i.test(best?.colocacao || "");
   return (
@@ -607,10 +619,10 @@ function ItemCard({ item, num, onClick }) {
         <div style={{ fontFamily: "Archivo Variable", fontStretch: "72%", fontWeight: 800, fontSize: 21, lineHeight: 1.02, color: COLORS.ink }}>{item.club || item.name}</div>
         <div style={{ marginTop: 5, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brassLight }}>{item.season}{tipo ? ` ${tipo.toLowerCase()}` : ""}</div>
         <div style={{ marginTop: 1, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.brass, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[item.fornecedora, item.country].filter(Boolean).join(" · ")}</div>
-        {(best || artilheiros?.length > 0 || item.valorPago || item.valueEstimate || item.autografada || item.usadaEmJogo) && (
+        {(best || scorer || item.valorPago || item.valueEstimate || item.autografada || item.usadaEmJogo) && (
           <div style={{ marginTop: 9, paddingTop: 9, borderTop: `1px solid ${COLORS.line}`, display: "flex", flexDirection: "column", gap: 5, fontFamily: "Archivo Variable", fontSize: 12.5 }}>
             {best && <div style={{ display: "flex", alignItems: "center", gap: 5, color: bestChamp ? COLORS.walnut : COLORS.brassLight, fontWeight: bestChamp ? 700 : 500 }}><Trophy size={12} style={{ flexShrink: 0 }} /><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{best.colocacao}</span></div>}
-            {artilheiros?.length > 0 && <div style={{ display: "flex", alignItems: "center", gap: 5, color: COLORS.brassLight }}><Target size={12} color={COLORS.thread} style={{ flexShrink: 0 }} /><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{artilheiros[0].jogador}{artilheiros[0].gols ? ` (${artilheiros[0].gols})` : ""}</span></div>}
+            {scorer && <div style={{ display: "flex", alignItems: "center", gap: 5, color: COLORS.brassLight }}><Target size={12} color={COLORS.thread} style={{ flexShrink: 0 }} /><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{scorer.jogador}{scorer.gols ? ` (${scorer.gols} gols)` : ""}</span></div>}
             {(item.valorPago || item.valueEstimate) && <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>{item.valorPago && <span style={{ color: COLORS.ink, fontWeight: 700 }}>R$ {item.valorPago}</span>}{item.valueEstimate && <span style={{ color: COLORS.pitch, fontSize: 12 }}>vale {item.valueEstimate.replace(/R\$\s?/g, "")}</span>}</div>}
             {(item.autografada || item.usadaEmJogo) && <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{item.autografada && <span style={{ padding: "1px 8px", borderRadius: 10, background: COLORS.walnut, color: "#0D1410", fontWeight: 700, fontSize: 11.5 }}>autografada</span>}{item.usadaEmJogo && <span style={{ padding: "1px 8px", borderRadius: 10, background: COLORS.walnut, color: "#0D1410", fontWeight: 700, fontSize: 11.5 }}>usada em jogo</span>}</div>}
           </div>
