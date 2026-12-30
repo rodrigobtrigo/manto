@@ -572,23 +572,25 @@ function ItemCard({ item, index, onClick, onOpenCompeticao, onOpenArtilheiros, o
       )}
 
       {p?.numero && (
-        <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 6, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.ink }}>
-          <UserCheck size={11} color={p.ehVersaoJogador ? COLORS.pitch : COLORS.brass} />
-          nº {p.numero}{p.nome ? ` ${p.nome}` : ""} {p.ehVersaoJogador && <span style={{ color: COLORS.pitch, fontWeight: 600, marginLeft: 4 }}>jogador confirmado</span>}
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontFamily: "Archivo Variable", fontSize: 13, color: COLORS.ink }}>
+          <UserCheck size={14} color={p.ehVersaoJogador ? COLORS.pitch : COLORS.brass} style={{ flexShrink: 0 }} />
+          <span style={{ fontWeight: 700 }}>{p.numero}</span>
+          {p.nome && <span style={{ color: COLORS.brassLight }}>{p.nome}</span>}
+          {p.ehVersaoJogador && <span style={{ marginLeft: "auto", fontSize: 11.5, color: COLORS.pitch, fontWeight: 600 }}>jogador</span>}
         </div>
       )}
 
       {(item.valorPago || item.valueEstimate) && (
-        <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 2 }}>
-          {item.valorPago && <div style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass }}>pago: R$ {item.valorPago}</div>}
-          {item.valueEstimate && <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.pitch }}><TrendingUp size={11} /> {item.valueEstimate}</div>}
+        <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px" }}>
+          {item.valorPago && <span style={{ fontFamily: "Archivo Variable", fontStretch: "75%", fontWeight: 700, fontSize: 18, color: COLORS.ink }}>R$ {item.valorPago}</span>}
+          {item.valueEstimate && <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "Archivo Variable", fontSize: 12.5, color: COLORS.pitch }}><TrendingUp size={12} /> vale {item.valueEstimate}</span>}
         </div>
       )}
 
       {(item.conservacao > 0 || item.gosto > 0) && (
         <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
-          {item.conservacao > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, width: 58 }}>estado</span><StarRating value={item.conservacao} size={11} readOnly /></div>}
-          {item.gosto > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, width: 58 }}>gosto</span><StarRating value={item.gosto} size={11} readOnly /></div>}
+          {item.conservacao > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, width: 44 }}>estado</span><StarRating value={item.conservacao} size={11} readOnly /></div>}
+          {item.gosto > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ fontFamily: "Archivo Variable", fontSize: 12, color: COLORS.brass, width: 44 }}>gosto</span><StarRating value={item.gosto} size={11} readOnly /></div>}
         </div>
       )}
 
